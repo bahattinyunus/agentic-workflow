@@ -117,13 +117,14 @@ describe('prisma-migration-check hook', () => {
 
     // Fake npx: aldığı --schema argümanından sonraki değeri dosyaya yazar
     const captureFile = path.join(projectRoot, 'captured_schema.txt');
+    const captureFilePosix = captureFile.replace(/\\/g, '/');
     fs.mkdirSync(binDir, { recursive: true });
     fs.writeFileSync(
       path.join(binDir, 'npx'),
       [
         '#!/bin/sh',
         'if [ "$1" = "prisma" ] && [ "$2" = "validate" ]; then',
-        `  printf '%s' "$4" > ${captureFile}`,
+        `  printf '%s' "$4" > "${captureFilePosix}"`,
         '  exit 0',
         'fi',
         'if [ "$1" = "prisma" ] && [ "$2" = "migrate" ] && [ "$3" = "status" ]; then',

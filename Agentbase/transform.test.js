@@ -937,6 +937,17 @@ describe('PATH_MAPS frozen snapshot — kasitli olmayan drift korunmasi', () => 
       '.claude/agents/': '.opencode/agents/',
       'CLAUDE.md': '.opencode/AGENTS.md',
     },
+    cursor: {
+      '.claude/commands/': '.cursor/commands/',
+      '.claude/agents/': '.cursor/agents/',
+      '.claude/rules/': '.cursor/rules/',
+      'CLAUDE.md': 'AGENTS.md',
+    },
+    copilot: {
+      '.claude/commands/': '.github/prompts/',
+      '.claude/agents/': '.github/agents/',
+      'CLAUDE.md': '.github/copilot-instructions.md',
+    },
   };
 
   it('PATH_MAPS snapshot ile eslesir — drift varsa bu testi guncelle', () => {
@@ -1043,5 +1054,39 @@ describe('validateCliCapabilities — path-safe kontrol', () => {
     });
     const pathErrors = errors.filter(e => e.includes('is not safe'));
     assert.equal(pathErrors.length, 0, 'guvenli path hata vermemeli');
+  });
+});
+
+describe('Cursor ve GitHub Copilot transform hedefleri', () => {
+  const sampleSource = {
+    commands: [{ name: 'task-plan', content: '# Task Plan — Plan Creator\n\nSee `.claude/rules/portable-disciplines.md` and `.claude/commands/task-review.md`.' }],
+    agents: [{ name: 'code-review', content: '# Code Review — Quality Agent\n\nReads `CLAUDE.md` and `.claude/agents/regression-analyzer.md`.' }],
+    rules: [{ name: 'portable-disciplines', content: '# Portable Disciplines\n\n1. Commit clean work.' }],
+    context: '# Project — Agent workflow\n\nPrimary context.',
+  };
+
+  it('cursor hedefi .cursor/commands, .cursor/agents, .cursor/rules/*.mdc ve AGENTS.md uretir', () => {
+    const out = transformForTarget(sampleSource, 'cursor');
+    assert.ok(out['.cursor/commands/task-plan.md']);
+    assert.ok(out['.cursor/agents/code-review.md']);
+    assert.ok(out['.cursor/rules/portable-disciplines.mdc']);
+    assert.ok(out['AGENTS.md']);
+
+    assert.match(out['.cursor/rules/portable-disciplines.mdc'], /alwaysApply: true/);
+    assert.match(out['.cursor/commands/task-plan.md'], /\.cursor\/rules\/portable-disciplines\.mdc/);
+    assert.ok(!out['AGENTS.md'].includes('# Portable Disciplines'), 'cursor kurallari ayri .mdc dosyalarina ayrildigi icin AGENTS.md icine gomulmemeli');
+  });
+
+  it('copilot hedefi .github/prompts/*.prompt.md, .github/agents/*.agent.md ve .github/copilot-instructions.md uretir', () => {
+    const out = transformForTarget(sampleSource, 'copilot');
+    assert.ok(out['.github/prompts/task-plan.prompt.md']);
+    assert.ok(out['.github/agents/code-review.agent.md']);
+    assert.ok(out['.github/copilot-instructions.md']);
+
+    assert.match(out['.github/prompts/task-plan.prompt.md'], /mode: "agent"/);
+    assert.match(out['.github/prompts/task-plan.prompt.md'], /\.github\/prompts\/task-review\.prompt\.md/);
+    assert.match(out['.github/agents/code-review.agent.md'], /name: "code-review"/);
+    assert.match(out['.github/agents/code-review.agent.md'], /\.github\/agents\/regression-analyzer\.agent\.md/);
+    assert.match(out['.github/copilot-instructions.md'], /# Portable Disciplines/);
   });
 });

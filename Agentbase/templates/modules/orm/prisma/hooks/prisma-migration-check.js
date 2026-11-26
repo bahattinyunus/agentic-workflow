@@ -48,10 +48,54 @@ function findPrismaDir() {
   return null;
 }
 
+function findPosixShellOnWin() {
+  const candidates = [
+    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'sh.exe'),
+    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'sh.exe'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return 'sh';
+}
+
+function execNpx(args, options) {
+  if (process.platform !== 'win32') {
+    return execFileSync('npx', args, options);
+  }
+  const pathDirs = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    const exeCandidate = path.join(dir, 'npx.exe');
+    if (fs.existsSync(exeCandidate)) {
+      return execFileSync(exeCandidate, args, options);
+    }
+    const shCandidate = path.join(dir, 'npx');
+    if (fs.existsSync(shCandidate)) {
+      try {
+        const head = fs.readFileSync(shCandidate, 'utf8').slice(0, 64);
+        if (head.startsWith('#!')) {
+          return execFileSync(findPosixShellOnWin(), [shCandidate, ...args], options);
+        }
+      } catch {
+        // Ignore unreadable candidate and continue searching PATH
+      }
+    }
+    const npxCliInDir = path.join(dir, 'node_modules', 'npm', 'bin', 'npx-cli.js');
+    if (fs.existsSync(npxCliInDir)) {
+      return execFileSync(process.execPath, [npxCliInDir, ...args], options);
+    }
+  }
+  const bundledNpxCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  if (fs.existsSync(bundledNpxCli)) {
+    return execFileSync(process.execPath, [bundledNpxCli, ...args], options);
+  }
+  return execFileSync('npx', args, options);
+}
+
 function runPrismaValidate(prismaDir) {
   try {
     const schemaPath = path.join(prismaDir, 'schema.prisma');
-    execFileSync('npx', ['prisma', 'validate', '--schema', schemaPath], {
+    execNpx(['prisma', 'validate', '--schema', schemaPath], {
       cwd: CODEBASE_ROOT,
       timeout: 30000,
       stdio: ['pipe', 'pipe', 'pipe']
@@ -65,7 +109,7 @@ function runPrismaValidate(prismaDir) {
 function checkMigrationStatus(prismaDir) {
   try {
     const schemaPath = path.join(prismaDir, 'schema.prisma');
-    const result = execFileSync('npx', ['prisma', 'migrate', 'status', '--schema', schemaPath], {
+    const result = execNpx(['prisma', 'migrate', 'status', '--schema', schemaPath], {
       cwd: CODEBASE_ROOT,
       timeout: 30000,
       stdio: ['pipe', 'pipe', 'pipe']

@@ -3,6 +3,10 @@
 Notable changes are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+> Dependency note: `basic-memory` MCP stays the required shared agent memory layer (vault: `Docbase/memory/`).
+
 ## [2.6.0] - 2026-09-24
 
 ### Added

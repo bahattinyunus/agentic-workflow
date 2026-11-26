@@ -1,0 +1,4 @@
+# Ensure POSIX shell scripts and git hooks always keep LF line endings across all OS platforms
+.githooks/* text eol=lf
+Agentbase/templates/core/git-hooks/* text eol=lf
+*.sh text eol=lf

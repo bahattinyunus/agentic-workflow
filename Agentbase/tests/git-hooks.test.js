@@ -3,7 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
 
@@ -214,14 +214,19 @@ fi
 echo "━━━ Pre-push OK ━━━"
 exit 0
 `;
-    fs.writeFileSync(path.join(hooksDir, 'pre-push'), hookContent, { mode: 0o755 });
+    fs.writeFileSync(path.join(hooksDir, 'pre-push'), hookContent.replace(/\r\n/g, '\n'), { mode: 0o755 });
 
     const localSha = execSync('git rev-parse HEAD', { cwd: repo }).toString().trim();
     const hookPath = path.join(hooksDir, 'pre-push');
-    const stdinData = `refs/heads/main ${localSha} refs/heads/main ${localSha}`;
+    const stdinData = `refs/heads/main ${localSha} refs/heads/main ${localSha}\n`;
+    const bashBin = process.platform === 'win32'
+      && fs.existsSync(path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe'))
+      ? path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe')
+      : 'bash';
 
-    const result = execSync(`echo "${stdinData}" | bash "${hookPath}"`, {
+    const result = execFileSync(bashBin, [hookPath], {
       cwd: repo,
+      input: stdinData,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 

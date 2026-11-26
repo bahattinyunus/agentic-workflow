@@ -63,10 +63,11 @@ function fixSmartQuotes(content) {
  * Detects which subproject the file belongs to.
  */
 function detectSubproject(filePath) {
-  const relativePath = path.relative(CODEBASE_ROOT, filePath);
+  const relativePath = path.relative(CODEBASE_ROOT, filePath).replace(/\\/g, '/');
 
   for (const config of SUBPROJECT_CONFIGS) {
-    if (relativePath.startsWith(config.path)) {
+    const cfgPath = String(config.path || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    if (cfgPath && (relativePath === cfgPath || relativePath.startsWith(cfgPath + '/'))) {
       return config;
     }
   }

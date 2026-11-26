@@ -14,7 +14,9 @@
     "changelog:dry": "node bin/changelog.js --dry-run",
     "release": "node bin/release.js",
     "import-ai:dry": "node bin/import-codebase-ai.js --codebase ../Codebase --agentbase . --dry-run",
-    "import-ai": "node bin/import-codebase-ai.js --codebase ../Codebase --agentbase ."
+    "import-ai": "node bin/import-codebase-ai.js --codebase ../Codebase --agentbase .",
+    "doctor": "node bin/doctor.js",
+    "doctor:json": "node bin/doctor.js --json"
   },
   "engines": {
     "node": ">=18.0.0"

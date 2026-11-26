@@ -46,19 +46,20 @@ const TARGET_MAP = {
  * Format: <!-- GENERATE: BLOCK_NAME\n...\n-->
  * Tum HTML comment'i replace edilir.
  */
-// Regex factory — her cagri yeni instance dondurur (lastIndex yan etkisi onlenir)
+// Regex factory — returns a new instance on every call (prevents lastIndex side effects).
+// Supports both LF (\n) and CRLF (\r\n) line endings for cross-platform compatibility.
 function createMdGenerateRe() {
-  return /<!-- GENERATE: (\w+)\n[\s\S]*?-->/g;
+  return /<!-- GENERATE: (\w+)\r?\n[\s\S]*?-->/g;
 }
 
 function createJsGenerateRe() {
-  return /\/\* GENERATE: (\w+)\n[\s\S]*?\*\/\s*\n?\s*\/\* END GENERATE \*\//g;
+  return /\/\* GENERATE: (\w+)\r?\n[\s\S]*?\*\/\s*\r?\n?\s*\/\* END GENERATE \*\//g;
 }
 
-// Python: hash-comment delimitli blok. "# GENERATE: NAME\n...\n# END GENERATE"
+// Python: hash-comment delimited block. "# GENERATE: NAME\n...\n# END GENERATE"
 // The Python parser does not accept HTML/C comments, so this block uses a Python-specific form.
 function createPyGenerateRe() {
-  return /# GENERATE: (\w+)\n[\s\S]*?# END GENERATE/g;
+  return /# GENERATE: (\w+)\r?\n[\s\S]*?# END GENERATE/g;
 }
 
 
@@ -2190,10 +2191,13 @@ function processSkeletonFile(filePath, manifest) {
   // At runtime the hook helper (shared-hook-utils.resolveCodebaseRoot) uses
   // process.env.AGENTIC_CODEBASE_DIR first, then this fallback.
   const codebasePath = getCodebasePath(manifest);
-  const outputContent = result.content.replace(
+  // Normalize POSIX shell git-hooks to LF (\n) so bash/sh never fails with CR errors on Windows checkouts
+  const isGitHook = path.basename(path.dirname(filePath)) === 'git-hooks';
+  const rawOutput = result.content.replace(
     /const CODEBASE_ROOT = resolveCodebaseRoot\(__dirname,\s*'[^']*'\);/g,
     `const CODEBASE_ROOT = resolveCodebaseRoot(__dirname, ${JSON.stringify(codebasePath)});`
   );
+  const outputContent = isGitHook ? rawOutput.replace(/\r\n/g, '\n') : rawOutput;
 
   return { outputContent, filled: result.filled, marked: result.marked };
 }
@@ -2272,8 +2276,9 @@ function scanSkeletonFiles(manifest) {
   }
 
   function isModuleActive(relPath) {
-    if (!relPath.startsWith('modules/')) return true; // core files are always included
-    const parts = relPath.split(path.sep);
+    const normalizedRel = relPath.replace(/\\/g, '/');
+    if (!normalizedRel.startsWith('modules/')) return true; // core files are always included
+    const parts = normalizedRel.split('/');
     if (parts.length < 3) return true;
 
     const moduleSegments = [];

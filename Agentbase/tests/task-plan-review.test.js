@@ -24,7 +24,7 @@ describe('task-plan-review template', () => {
     assert.match(review, /\[TASK_PLAN_REVIEW\]/);
     assert.match(review, /\[N\] <baseTitle>/);
     assert.match(review, /The model that wrote the plan does not score it/);
-    assert.match(review, /<!-- GENERATE: SELF_REFRESH\n/);
+    assert.match(review, /<!-- GENERATE: SELF_REFRESH\r?\n/);
     assert.match(review, /Do not tell a subagent to call a tool that exists only in the parent session/);
     assert.doesNotMatch(review, /Binance|deck rebuild|CORTEX_PRODUCT|GOAL\.md/);
   });

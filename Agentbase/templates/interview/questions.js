@@ -91,13 +91,14 @@ const QUESTIONS = [
     mapTo: 'workflows.auto_format_hook',
   },
   {
-    key: 'naming', phase: 2, type: 'select', source: 'ask',
+    key: 'naming', phase: 2, type: 'select', source: 'confirm-detected',
     prompt: 'Variable/function naming:',
     options: [
       { value: 'camelCase', label: 'camelCase' },
       { value: 'snake_case', label: 'snake_case' },
       { value: 'PascalCase', label: 'PascalCase' },
     ],
+    detectKey: 'namingConvention',
     default: 'camelCase',
     mapTo: 'conventions.naming',
   },

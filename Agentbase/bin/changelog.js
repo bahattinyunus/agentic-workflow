@@ -37,6 +37,7 @@ const CATEGORIES = {
 };
 
 const HEADER = '# Changelog\n\nNotable changes are documented in this file.\nThe format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).\n\n';
+const UNRELEASED_NOTE = '> Dependency note: `basic-memory` MCP stays the required shared agent memory layer (vault: `Docbase/memory/`).';
 
 function gitSpawn(...args) {
   const result = spawnSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' });
@@ -180,7 +181,7 @@ function releaseVersion(version, options = {}) {
   // Replace that heading with a fresh open section plus the released version.
   // Keep a Changelog requires the open section to stay. The marker language of
   // the existing file is preserved so old Turkish headings are not rewritten.
-  const noteLine = '> Dependency note: `basic-memory` MCP stays the required shared agent memory layer (vault: `Docbase/memory/`).';
+  const noteLine = UNRELEASED_NOTE;
   const updated = content.replace(
     /## \[(Yayınlanmamış|Unreleased)\](?:\s*-\s*\d{4}-\d{2}-\d{2})?/,
     (match, marker) => `## [${marker}]\n\n${noteLine}\n\n## [${displayVersion}] - ${today}`
@@ -225,7 +226,16 @@ function main() {
       return;
     }
 
-    const content = HEADER + sections.join('\n');
+    const hasOpenSection = sections.some(s => s.startsWith('## [Unreleased]') || s.startsWith('## [Yayınlanmamış]'));
+    const openSectionPrefix = hasOpenSection
+      ? ''
+      : `## [Unreleased]\n\n${UNRELEASED_NOTE}\n\n`;
+    const body = hasOpenSection
+      ? sections.map(s => (s.startsWith('## [Unreleased]') && !s.includes('basic-memory')
+        ? s.replace(/^(## \[Unreleased\][^\n]*\n)/, `$1\n${UNRELEASED_NOTE}\n`)
+        : s)).join('\n')
+      : sections.join('\n');
+    const content = HEADER + openSectionPrefix + body;
     const totalCommits = sections.reduce((acc, s) => acc + (s.match(/^- /gm) || []).length, 0);
 
     if (dryRun) {

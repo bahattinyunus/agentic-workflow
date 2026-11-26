@@ -132,7 +132,8 @@ function ensureGraphify({ dryRun = false, spawn = spawnSync } = {}) {
     process.stdout.write('\n[dry-run] graphify is optional; install skipped.\n');
     return { action: 'skipped-dry-run' };
   }
-  const probe = spawn('which', ['graphify'], { encoding: 'utf8' });
+  const locator = spawn === spawnSync && process.platform === 'win32' ? 'where' : 'which';
+  const probe = spawn(locator, ['graphify'], { encoding: 'utf8' });
   if (probe && probe.status === 0 && String(probe.stdout || '').trim()) {
     process.stdout.write(`\ngraphify present (optional): ${String(probe.stdout).trim()}\n`);
     return { action: 'already-present' };

@@ -2393,7 +2393,7 @@ describe('SIMPLE_GENERATORS.SELF_REFRESH', () => {
     const content = fs.readFileSync(skeletonPath, 'utf8');
     assert.match(
       content,
-      /<!-- GENERATE: SELF_REFRESH\n/,
+      /<!-- GENERATE: SELF_REFRESH\r?\n/,
       'task-plan.skeleton.md SELF_REFRESH marker icermeli'
     );
   });
@@ -2422,7 +2422,7 @@ describe('SIMPLE_GENERATORS.SELF_REFRESH', () => {
     const missing = [];
     for (const f of files) {
       const content = fs.readFileSync(path.join(dir, f), 'utf8');
-      if (!/<!-- GENERATE: SELF_REFRESH\n/.test(content)) missing.push(f);
+      if (!/<!-- GENERATE: SELF_REFRESH\r?\n/.test(content)) missing.push(f);
     }
     assert.deepEqual(missing, [], `SELF_REFRESH marker eksik: ${missing.join(', ')}`);
   });
@@ -2444,7 +2444,7 @@ describe('SIMPLE_GENERATORS.SELF_REFRESH', () => {
     for (const parts of moduleCommandPaths) {
       const full = path.join(TEMPLATES_DIR, 'modules', ...parts);
       const content = fs.readFileSync(full, 'utf8');
-      if (!/<!-- GENERATE: SELF_REFRESH\n/.test(content)) {
+      if (!/<!-- GENERATE: SELF_REFRESH\r?\n/.test(content)) {
         missing.push(parts.join('/'));
       }
     }

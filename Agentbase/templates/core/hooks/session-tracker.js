@@ -233,7 +233,10 @@ function getTarget(input, toolType) {
 
 function shortenPath(filePath) {
   if (!filePath) return '';
-  const segments = String(filePath).split(path.sep).filter(Boolean);
+  const raw = String(filePath).trim();
+  if (!raw || /^[a-zA-Z]:[\\/]*$/.test(raw)) return '';
+  const withoutDrive = raw.replace(/^[a-zA-Z]:[\\/]+/, '');
+  const segments = withoutDrive.split(/[\\/]+/).filter(Boolean);
   return segments.slice(-2).join('/');
 }
 

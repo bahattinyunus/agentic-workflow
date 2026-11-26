@@ -94,8 +94,9 @@ function saveState(state) {
  */
 function detectLayer(filePath) {
   if (!filePath || typeof filePath !== 'string') return null;
+  const normalized = filePath.replace(/\\/g, '/');
   for (const entry of LAYER_TESTS) {
-    if (entry.pattern && entry.pattern.test(filePath)) {
+    if (entry.pattern && (entry.pattern.test(normalized) || entry.pattern.test(filePath))) {
       return entry;
     }
   }

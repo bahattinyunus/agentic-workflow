@@ -52,6 +52,22 @@ const CLI_CAPABILITIES = {
     context: { file: 'AGENTS.md', location: '.opencode' },
     invoke: { prefix: '@', separator: ' ' },
   },
+  cursor: {
+    commands: { format: 'workflow-md', dir: '.cursor/commands' },
+    skills: null,
+    agents: { format: 'md', dir: '.cursor/agents' },
+    rules: { strategy: 'cursor-mdc', dir: '.cursor/rules', alwaysApply: true },
+    context: { file: 'AGENTS.md', location: 'root' },
+    invoke: { prefix: '/', separator: ' ' },
+  },
+  copilot: {
+    commands: { format: 'copilot-prompt', dir: '.github/prompts' },
+    skills: null,
+    agents: { format: 'copilot-agent', dir: '.github/agents' },
+    rules: { strategy: 'inline-context' },
+    context: { file: 'copilot-instructions.md', location: '.github' },
+    invoke: { prefix: '/', separator: ' ' },
+  },
 };
 
 // ─────────────────────────────────────────────────────
@@ -90,9 +106,9 @@ function validateCliCapabilities(name, cap) {
     errors.push(`${name}: agents.format and agents.dir are required`);
   }
 
-  // the workspace-rules strategy emits separate rule files, so dir is required
-  if (cap.rules?.strategy === 'workspace-rules' && !cap.rules.dir) {
-    errors.push(`${name}: workspace-rules requires rules.dir`);
+  // workspace-rules or cursor-mdc strategy emits separate rule files, so dir is required
+  if ((cap.rules?.strategy === 'workspace-rules' || cap.rules?.strategy === 'cursor-mdc') && !cap.rules.dir) {
+    errors.push(`${name}: ${cap.rules.strategy} requires rules.dir`);
   }
 
   if (!cap.context) {
@@ -241,6 +257,17 @@ const PATH_MAPS = {
     '.claude/agents/': '.opencode/agents/',
     'CLAUDE.md': '.opencode/AGENTS.md',
   },
+  cursor: {
+    '.claude/commands/': '.cursor/commands/',
+    '.claude/agents/': '.cursor/agents/',
+    '.claude/rules/': '.cursor/rules/',
+    'CLAUDE.md': 'AGENTS.md',
+  },
+  copilot: {
+    '.claude/commands/': '.github/prompts/',
+    '.claude/agents/': '.github/agents/',
+    'CLAUDE.md': '.github/copilot-instructions.md',
+  },
 };
 
 // Can be overridden with manifest transform.skip_paths
@@ -321,12 +348,40 @@ function adaptPathReferences(content, targetCli, pathMaps = PATH_MAPS, skipPaths
     }
   }
 
-  // Rule references: .claude/rules/ is not emitted as a separate file —
+  // Copilot prompt/agent suffix normalization (.md → .prompt.md / .agent.md)
+  if (cap?.commands?.format === 'copilot-prompt' && cap.commands.dir) {
+    const promptsDir = cap.commands.dir;
+    result = result.replace(
+      new RegExp(`${escapeRegex(promptsDir)}/([\\w-]+)\\.md`, 'g'),
+      `${promptsDir}/$1.prompt.md`
+    );
+  }
+  if (cap?.agents?.format === 'copilot-agent' && cap.agents.dir) {
+    const agentsDir = cap.agents.dir;
+    result = result.replace(
+      new RegExp(`${escapeRegex(agentsDir)}/([\\w-]+)\\.md`, 'g'),
+      `${agentsDir}/$1.agent.md`
+    );
+  }
+  if (cap?.rules?.strategy === 'cursor-mdc' && cap.rules.dir) {
+    const rulesDir = cap.rules.dir;
+    result = result.replace(
+      new RegExp(`${escapeRegex(rulesDir)}/([\\w-]+)\\.md(?!c)`, 'g'),
+      `${rulesDir}/$1.mdc`
+    );
+  }
+
+  // Rule references: .claude/rules/ is not emitted as a separate file unless workspace-rules or cursor-mdc —
   // the content is inlined into the context file. Rewrite the path reference to the context path.
   if (cap?.rules?.strategy === 'workspace-rules' && cap.rules.dir) {
     result = result.replace(
       /\.claude\/rules\/([\w-]+)\.md/g,
       `${cap.rules.dir}/$1.md`
+    );
+  } else if (cap?.rules?.strategy === 'cursor-mdc' && cap.rules.dir) {
+    result = result.replace(
+      /\.claude\/rules\/([\w-]+)\.md/g,
+      `${cap.rules.dir}/$1.mdc`
     );
   } else if (cap?.context?.file) {
     const contextRef = cap.context.location === 'root'
@@ -354,7 +409,7 @@ function escapeRegex(str) {
 
 const CLAUDE_ONLY_PATTERNS = [
   // Section heading plus body: delete until the next section starts.
-  /### Automatic test signals \(hook-based\)(?:\n(?!## |---).*)*/g,
+  /### Automatic test signals \(hook-based\)(?:\r?\n(?!## |---).*)*/g,
   /^.*settings\.json.*$/gm,
   /^\*\*Source of truth:\*\*.*\.claude\/hooks\/.*$/gm,
 ];
@@ -446,12 +501,28 @@ function toOpenCodeAgent(name, description, content) {
   return `---\ndescription: "${escapedDesc}"\nmode: subagent\n---\n\n${content}`;
 }
 
+function toCursorRuleMdc(description, content, alwaysApply = true) {
+  const escapedDesc = description.replace(/"/g, '\\"');
+  return `---\ndescription: "${escapedDesc}"\nalwaysApply: ${Boolean(alwaysApply)}\n---\n\n${content}`;
+}
+
+function toCopilotPromptMd(description, content) {
+  const escapedDesc = description.replace(/"/g, '\\"');
+  return `---\nmode: "agent"\ndescription: "${escapedDesc}"\n---\n\n${content}`;
+}
+
+function toCopilotAgentMd(name, description, content) {
+  const safeName = name.replace(/"/g, '\\"');
+  const escapedDesc = description.replace(/"/g, '\\"');
+  return `---\nname: "${safeName}"\ndescription: "${escapedDesc}"\n---\n\n${content}`;
+}
+
 // ─────────────────────────────────────────────────────
 // FRONTMATTER STRIPPING
 // ─────────────────────────────────────────────────────
 
 function stripFrontmatter(content) {
-  const match = content.match(/^---\n[\s\S]*?\n---\n+/);
+  const match = content.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n)+/);
   if (match) return content.slice(match[0].length);
   return content;
 }
@@ -507,6 +578,9 @@ function formatCommand(name, desc, adapted, cap) {
     if (cap.commands.format === 'workflow-md') {
       return { [`${cap.commands.dir}/${name}.md`]: toWorkflowMd(desc, adapted) };
     }
+    if (cap.commands.format === 'copilot-prompt') {
+      return { [`${cap.commands.dir}/${name}.prompt.md`]: toCopilotPromptMd(desc, adapted) };
+    }
     return { [`${cap.commands.dir}/${name}.toml`]: toToml(desc, adapted) };
   }
   if (cap.skills) {
@@ -516,6 +590,11 @@ function formatCommand(name, desc, adapted, cap) {
 }
 
 function formatRule(name, desc, adapted, cap) {
+  if (cap.rules?.strategy === 'cursor-mdc' && cap.rules.dir) {
+    return {
+      [`${cap.rules.dir}/${name}.mdc`]: toCursorRuleMdc(desc, adapted, cap.rules.alwaysApply !== false),
+    };
+  }
   if (cap.rules?.strategy !== 'workspace-rules' || !cap.rules.dir) return {};
   return {
     [`${cap.rules.dir}/${name}.md`]: toWorkspaceRuleMd(desc, adapted, cap.rules.trigger),
@@ -540,10 +619,13 @@ function formatAgent(name, desc, adapted, cap, targetCli) {
       [`${cap.agents.dir}/${name}-prompt.md`]: adapted,
     };
   }
+  if (cap.agents.format === 'copilot-agent') {
+    return { [`${cap.agents.dir}/${name}.agent.md`]: toCopilotAgentMd(name, desc, adapted) };
+  }
   if (cap.agents.format === 'md' && targetCli === 'opencode') {
     return { [`${cap.agents.dir}/${name}.md`]: toOpenCodeAgent(name, desc, adapted) };
   }
-  // Default: plain Markdown (Gemini)
+  // Default: plain Markdown (Gemini, Cursor)
   return { [`${cap.agents.dir}/${name}.md`]: adapted };
 }
 
@@ -556,6 +638,7 @@ function transformForTarget(source, targetCli, pathMaps = PATH_MAPS, skipPaths =
   if (!cap) return {};
 
   const fileMap = {};
+  const emitsRuleFiles = cap.rules?.strategy === 'workspace-rules' || cap.rules?.strategy === 'cursor-mdc';
 
   for (const cmd of source.commands) {
     const adapted = adaptContent(cmd.content, targetCli, undefined, pathMaps, skipPaths, capabilities);
@@ -569,7 +652,7 @@ function transformForTarget(source, targetCli, pathMaps = PATH_MAPS, skipPaths =
     Object.assign(fileMap, formatAgent(agent.name, desc, adapted, cap, targetCli));
   }
 
-  if (cap.rules?.strategy === 'workspace-rules') {
+  if (emitsRuleFiles) {
     for (const rule of source.rules) {
       const adapted = adaptContent(rule.content, targetCli, undefined, pathMaps, skipPaths, capabilities);
       const desc = extractDescription(adapted);
@@ -578,7 +661,7 @@ function transformForTarget(source, targetCli, pathMaps = PATH_MAPS, skipPaths =
   }
 
   if (cap.context.file) {
-    const rulesForContext = cap.rules?.strategy === 'workspace-rules' ? undefined : source.rules;
+    const rulesForContext = emitsRuleFiles ? undefined : source.rules;
     const contextContent = adaptContent(source.context, targetCli, rulesForContext, pathMaps, skipPaths, capabilities);
     const loc = cap.context.location === 'root'
       ? cap.context.file
@@ -830,6 +913,9 @@ module.exports = {
   toWorkspaceRuleMd,
   toKimiAgentYaml,
   toOpenCodeAgent,
+  toCursorRuleMdc,
+  toCopilotPromptMd,
+  toCopilotAgentMd,
   stripFrontmatter,
   parseClaudeOutput,
   formatCommand,

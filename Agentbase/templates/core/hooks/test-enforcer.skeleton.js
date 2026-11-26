@@ -110,7 +110,8 @@ function saveState(state) {
  * Is this file a test file?
  */
 function isTestFile(filePath) {
-  return TEST_FILE_PATTERNS.some(p => p.test(filePath));
+  const normalized = String(filePath || '').replace(/\\/g, '/');
+  return TEST_FILE_PATTERNS.some(p => p.test(normalized) || p.test(filePath));
 }
 
 /**
@@ -127,8 +128,9 @@ function isCodeFile(filePath) {
  * Match a file path against layer patterns
  */
 function detectLayer(filePath) {
+  const normalized = String(filePath || '').replace(/\\/g, '/');
   for (const entry of LAYER_TESTS) {
-    if (entry.pattern && entry.pattern.test(filePath)) {
+    if (entry.pattern && (entry.pattern.test(normalized) || entry.pattern.test(filePath))) {
       return entry;
     }
   }
@@ -139,10 +141,12 @@ function detectLayer(filePath) {
  * Compute the expected test file path for a source file
  */
 function resolveTestPath(filePath) {
+  const normalized = String(filePath || '').replace(/\\/g, '/');
   for (const mapping of TEST_FILE_MAPPING) {
-    if (mapping.sourcePattern && mapping.sourcePattern.test(filePath)) {
+    if (mapping.sourcePattern && mapping.sourcePattern.test(normalized)) {
+      const resolved = normalized.replace(mapping.sourcePattern, mapping.testPath);
       return {
-        testPath: filePath.replace(mapping.sourcePattern, mapping.testPath),
+        testPath: filePath.includes('\\') ? resolved.replace(/\//g, path.sep) : resolved,
         framework: mapping.framework || 'unknown',
       };
     }
