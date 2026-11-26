@@ -236,14 +236,10 @@ describe('basic-memory MCP integration (TASK-236)', () => {
       );
     });
 
-    it('Her iki README Shared agent memory layer bullet icerir', () => {
+    it('Turkce README Paylasimli ajan hafiza katmani maddesini icerir', () => {
       assert.ok(
-        readmeTr.includes('Shared agent memory layer'),
-        'TR README Shared agent memory layer bullet icermeli'
-      );
-      assert.ok(
-        readmeEn.includes('Shared agent memory layer'),
-        'EN README Shared agent memory layer bullet icermeli'
+        readmeTr.includes('Paylaşımlı ajan hafıza katmanı'),
+        'TR README Paylaşımlı ajan hafıza katmanı bullet icermeli'
       );
     });
   });

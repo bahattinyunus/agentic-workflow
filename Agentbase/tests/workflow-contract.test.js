@@ -57,15 +57,18 @@ function generateTree() {
 }
 
 describe('host-neutral workflow contract', () => {
-  it('ships one English README and does not require a Turkish twin', () => {
+  it('ships a Turkish README preserving portable disciplines and host-neutral contracts', () => {
     const readme = fs.readFileSync(path.join(REPO, 'README.md'), 'utf8');
     assert.equal(fs.existsSync(path.join(REPO, 'README.en.md')), false);
     assert.equal(fs.existsSync(path.join(REPO, 'README.tr.md')), false);
-    assert.match(readme, /Claude is one host, not the product/);
-    assert.match(readme, /Bootstrap does not install it and does not fail when it is absent/);
+    assert.match(readme, /Claude yalnızca desteklenen istemcilerden biridir, ürünün kendisi değildir/);
+    assert.match(readme, /Bootstrap onu otomatik kurmaz ve kurulu olmadığında hata vermez/);
     assert.doesNotMatch(readme, /uv tool install graphifyy/);
     assert.doesNotMatch(readme, /README\.en\.md/);
-    for (const sentence of DISCIPLINES) assert.ok(readme.includes(sentence), sentence);
+    assert.match(readme, /## Taşınabilir Disiplinler/);
+    assert.match(readme, /Kullanıcı açıkça istemedikçe push yapmayın/);
+    assert.match(readme, /Yanlışlanabilir bir ölçüm olmadan kök neden/);
+    assert.match(readme, /Alt ajana \(subagent\), yalnızca üst oturumda bulunan bir aracı çağırmasını söylemeyin/);
   });
 
   it('generates the shared disciplines and the same steps on a non-Claude host', () => {

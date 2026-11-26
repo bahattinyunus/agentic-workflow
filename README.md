@@ -1,238 +1,271 @@
 ![Agentic Workflow banner](Docbase/assets/agentic-workflow-banner.png)
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/varienos/agentic-workflow/test.yml?label=tests&logo=github)](https://github.com/varienos/agentic-workflow/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/bahattinyunus/agentic-workflow/test.yml?label=tests&logo=github)](https://github.com/bahattinyunus/agentic-workflow/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/varienos/agentic-workflow)](https://github.com/varienos/agentic-workflow)
+[![GitHub Stars](https://img.shields.io/github/stars/bahattinyunus/agentic-workflow)](https://github.com/bahattinyunus/agentic-workflow)
 
 > [!IMPORTANT]
-> This system requires two dependencies:
-> - **[Backlog.md](https://github.com/MrLesk/Backlog.md)** — the entire task lifecycle (creation, prioritization, implementation, review, closure) is managed through the Backlog.md CLI.
-> - **[basic-memory](https://github.com/basicmachines-co/basic-memory)** — shared agent memory layer, and the only MCP server this template registers. Every host (Claude, Codex, Gemini, Antigravity, Kimi, OpenCode) connects to the same `Docbase/memory/` vault via MCP.
->   Never store secrets, tokens, `.env` values, or PII in persistent memory; redact before writing memory. Requires `uv` (Python package manager) and Python 3.12+.
+> Bu sistem iki temel bağımlılık gerektirir:
+> - **[Backlog.md](https://github.com/MrLesk/Backlog.md)** — tüm görev yaşam döngüsü (oluşturma, önceliklendirme, geliştirme, inceleme, kapatma) Backlog.md CLI üzerinden yürütülür.
+> - **[basic-memory](https://github.com/basicmachines-co/basic-memory)** — paylaşımlı ajan hafıza katmanı ve bu şablonun kaydettiği tek MCP sunucusu. Tüm istemciler (Claude, Codex, Gemini, Antigravity, Kimi, OpenCode, Cursor, GitHub Copilot) MCP üzerinden aynı `Docbase/memory/` kasasına bağlanır.
+>   Kalıcı hafızada asla gizli anahtar (secret), token, `.env` değeri veya kişisel veri (PII) saklamayın; yazmadan önce maskeleyin. `uv` (Python paket yöneticisi) ve Python 3.12+ gerektirir.
 >
-> **[graphify](https://pypi.org/project/graphifyy/)** is optional. Bootstrap does not install it and does not fail when it is absent. Select the knowledge-graph module only if you want it.
+> **[graphify](https://pypi.org/project/graphifyy/)** isteğe bağlıdır. Bootstrap onu otomatik kurmaz ve kurulu olmadığında hata vermez. Yalnızca bilgi grafiği modülünü kullanmak istiyorsanız seçin.
 >
-> Install Backlog.md and `uv` yourself. Bootstrap installs the basic-memory CLI when that dependency is missing. It does not install graphify.
+> Backlog.md ve `uv` araçlarını kendiniz kurun. `basic-memory` CLI eksikse Bootstrap kurulum sırasında yükler; `graphify` kurulumu yapmaz.
 
-A multi-host agent workflow for the software lifecycle: plan a task, implement it, review the diff, and commit. Claude is one host, not the product. Codex, Gemini, Antigravity, Kimi, and OpenCode receive the same task, review, and commit steps. Hooks in `settings.json` run in the Claude Code runtime only. Other hosts do not run those hooks automatically.
+Yazılım yaşam döngüsü için çoklu istemci destekli otonom ajan iş akışı: görevi planla, uygula, farkları (diff) incele ve commit al.
+Claude yalnızca desteklenen istemcilerden biridir, ürünün kendisi değildir. Codex, Gemini, Antigravity, Kimi, OpenCode, Cursor ve GitHub Copilot
+aynı görev, inceleme ve commit adımlarını alır. `settings.json` içindeki hook kuralları yalnızca Claude Code çalışma zamanında otomatik çalışır;
+diğer istemciler bu hook'ları kendiliğinden yürütmez.
 
-You can integrate it into an existing project or start a new one. `generate.js` writes the shared workflow. `transform.js` writes a host adapter. `/bootstrap` is the interview surface on whichever host you use; it is not a Claude-only product.
+Mevcut bir projeye entegre edebilir veya sıfırdan yeni bir proje başlatabilirsiniz. `generate.js` ortak iş akışını üretir, `transform.js` hedef istemci uyarlayıcılarını yazar, `doctor.js` ise kurulum ve çalışma alanı sağlığını denetler. `/bootstrap` kullandığınız istemcideki kurulum mülakat yüzeyi olarak çalışır; yalnızca Claude'a özgü bir ürün değildir.
 
-## Portable disciplines
+## Taşınabilir Disiplinler
 
-1. Commit completed non-sensitive work in the same session without asking. Do not push unless the user asks.
-2. When a workflow chain breaks (hook rejection, path or working-directory error, backlog CLI failure, or an MCP/tool error that blocks the chain), record a backlog item.
-3. Do not state a root cause, a numeric threshold, or that a fix works without a falsifiable measurement. Label anything unmeasured.
-4. Each acceptance check names an evidence class and an owner. Human-only acceptance is not an agent Done gate.
-5. Do not tell a subagent to call a tool that exists only in the parent session.
+1. Tamamlanan ve hassas veri içermeyen işleri aynı oturumda sormadan commit edin. Kullanıcı açıkça istemedikçe push yapmayın.
+2. İş akışı zinciri kırıldığında (hook reddi, dosya yolu/çalışma dizini hatası, backlog CLI hatası veya zinciri durduran bir MCP/araç hatası), durumu mutlaka bir backlog kaydı olarak açın.
+3. Yanlışlanabilir bir ölçüm olmadan kök neden, sayısal eşik veya bir düzeltmenin çalıştığı iddiasında bulunmayın. Ölçülmemiş her noktayı açıkça etiketleyin.
+4. Her kabul kriteri bir kanıt sınıfı ve bir sahip belirtir. Yalnızca insan tarafından doğrulanabilen kriterler ajan için tek başına "Tamamlandı" kapısı olamaz.
+5. Alt ajana (subagent), yalnızca üst oturumda bulunan bir aracı çağırmasını söylemeyin.
 
-## Core loop
+## Çekirdek Döngü
 
-1. Task: read the backlog item, implement only that scope, and run the verification named in its acceptance checks.
-2. Review: review the diff for correctness, silent failures, and regressions before closing the task.
-3. Commit: commit completed non-sensitive work in the same session without asking. Do not push unless the user asks.
+1. **Görev (Task):** Backlog kaydını oku, yalnızca o kapsamı uygula ve kabul kriterlerinde belirtilen doğrulamaları çalıştır.
+2. **İnceleme (Review):** Görevi kapatmadan önce değişiklik farklarını (diff) doğruluk, sessiz hatalar ve regresyon riski açısından denetle.
+3. **Commit:** Tamamlanan ve hassas olmayan değişiklikleri aynı oturumda sormadan commit et. Kullanıcı istemedikçe push yapma.
 
-## What Does It Provide?
+## Neler Sağlar?
 
-- **Autonomous task management** — Pick a task from backlog, plan, implement, test, commit, close. Single command.
-- **Automatic code review** — 3+1 agents review every change: code quality, silent failures, regression risk. Conditional Devils Advocate perspective for security changes.
-- **Smart bug fix** — Root cause analysis, max 3 hypotheses, minimal fix, regression test. Doesn't dive into endless depth.
-- **Deploy safety net** — Two layers: (1) pre-push git hooks for localhost leak, migration consistency, and env sync checks, (2) `/{variant}-pre-deploy` and `/{variant}-post-deploy` slash commands for platform-specific controls (for example `/docker-pre-deploy`, `/coolify-post-deploy`, plus rollback guidance). Requires git hook activation
-  (see the Bootstrap completion report).
-- **Shared agent memory layer** — Via `basic-memory` MCP, all CLI agents (Claude, Codex, Gemini, Antigravity, Kimi, OpenCode) connect to a shared Markdown knowledge graph in the `Docbase/memory/` vault. Persistent memory across sessions and CLIs — a note written by one agent is instantly visible to the others. Never store secrets, tokens,
-  `.env` values, or PII in persistent memory.
-- **Codebase config protection** — In the Claude Code runtime, the `codebase-guard` hook automatically blocks writing `.claude/`, `CLAUDE.md`, `.mcp.json` inside Codebase. Agent config lives exclusively in Agentbase.
-- **Test enforcement** — In the Claude Code runtime, the `test-enforcer` hook reminds you to run related tests when source files change. Pre-push hook prevents pushing without passing tests.
-- **Project-specific rules** — Hooks, framework rules, and protection mechanisms are auto-generated based on your stack.
-- **Live session monitoring** — Track multiple Claude Code sessions from a single terminal screen.
-- **Worktree-friendly architecture** — Agentbase/Codebase separation enables single config, multiple worktrees, parallel development.
-- **Multi-CLI support** — Claude Code outputs can be transformed to Gemini CLI, Antigravity, Codex CLI, Kimi CLI, and OpenCode formats via `transform.js`. The Codex target produces a skill/context surface; it does not imply a second bootstrap or automatic hook parity.
-- **Documentation sync** — In the Claude Code runtime, the `doc-drift-check` hook warns about README/CHANGELOG/OpenAPI staleness after code changes and points to the service-documentation agent for analysis.
-- **Extension recommendations** — Built-in registry scan suggests relevant third-party skills and plugins after bootstrap completes.
-- **Automatic CHANGELOG** — Conventional Commit pushes on the `main` branch trigger the auto-release flow; the resulting `v*` tag triggers a separate GitHub Action that regenerates `CHANGELOG.md` and writes it back to `main`.
-- **CI security scanning** — Gitleaks secret scanning and `npm audit` dependency checks run on every push and PR. Dependabot proposes weekly npm and GitHub Actions updates.
+- **Otonom görev döngüsü** — Backlog'dan görev seç, planla, kodla, test et, commit al ve kapat. Tek komutla uçtan uca akış.
+- **Otomatik kod incelemesi** — 3+1 ajan her değişikliği denetler: kod kalitesi, sessiz hatalar ve regresyon riski. Güvenlik değişikliklerinde koşullu Şeytanın Avukatı (Devils Advocate) perspektifi devreye girer.
+- **Akıllı hata avcılığı** — Kök neden analizi, en fazla 3 hipotez sınırı, minimal düzeltme ve regresyon testi. Sonsuz deneme döngülerine girmez.
+- **Canlıya çıkış güvenlik ağı** — İki katmanlı koruma: (1) localhost sızıntısı, migrasyon tutarlılığı ve ortam değişkeni senkronizasyonu için
+  pre-push git hook'ları, (2) platforma özel kontroller ve geri alma (rollback) rehberi için `/{variant}-pre-deploy` ve `/{variant}-post-deploy`
+  komutları (ör. `/docker-pre-deploy`, `/coolify-post-deploy`). Git hook aktivasyonu gerektirir.
+- **Paylaşımlı ajan hafıza katmanı** — `basic-memory` MCP aracılığıyla tüm istemciler `Docbase/memory/` kasasındaki ortak Markdown bilgi grafiğine bağlanır. Bir ajanın yazdığı yapısal not diğer istemcilerde anında görünür. Kalıcı hafızada asla gizli anahtar, token, `.env` değeri veya kişisel veri saklamayın.
+- **Codebase yapılandırma koruması** — Claude Code çalışma zamanında `codebase-guard` hook'u `Codebase` içine `.claude/`, `CLAUDE.md` veya `.mcp.json` yazılmasını otomatik olarak engeller. Tüm ajan yapılandırması yalnızca `Agentbase` altında yaşar.
+- **Test zorunluluğu** — Claude Code çalışma zamanında `test-enforcer` hook'u kaynak dosyalar değiştiğinde ilgili testleri hatırlatır. Pre-push hook'u testler geçmeden push yapılmasını önler.
+- **Çok dilli (Polyglot) otomatik yığın tespiti** — Node.js/TypeScript, Python (Django, FastAPI, pytest, ruff, uv), PHP (Laravel, CodeIgniter 4, Pest/PHPUnit, Pint), Go, Rust, Java/Kotlin ve Dart/Flutter projelerini deterministik olarak analiz eder ve uygun birinci sınıf modülleri otomatik etkinleştirir.
+- **Çalışma alanı sağlık denetimi (`doctor`)** — `npm run doctor` komutu ön koşulları, dizin sınırlarını, `Codebase` yapılandırma sızıntılarını, manifest şemasını, canlı kod tabanı sapmasını (drift), git hook LF satır sonlarını ve çoklu istemci senkronizasyonunu tek adımda denetler.
+- **Tam çapraz platform uyumluluğu** — Windows (CRLF ve ters eğik çizgi yolları dahil), macOS ve Linux ortamlarında deterministik şablon üretimi ve hook çalıştırma desteği.
+- **Canlı oturum izleme** — Birden fazla paralel Claude Code oturumunu tek bir terminal ekranından takip edin.
+- **Worktree dostu mimari** — `Agentbase` ve `Codebase` ayrımı sayesinde tek merkezî yapılandırma ile birden fazla git worktree üzerinde paralel geliştirme yapılabilir.
+- **Genişletilmiş çoklu istemci dönüşümü** — `transform.js` ile çıktılar Gemini CLI, Antigravity 2.0, Codex CLI, Kimi CLI, OpenCode, Cursor ve GitHub Copilot formatlarına dönüştürülür. Codex hedefi bir beceri/bağlam (skill/context) yüzeyidir; ikinci bir bootstrap veya otomatik hook eşdeğerliği iddiası taşımaz.
+- **Dokümantasyon senkronizasyonu** — Claude Code çalışma zamanında `doc-drift-check` hook'u kod değişikliklerinden sonra README/CHANGELOG/OpenAPI güncelliğini kontrol eder ve `service-documentation` ajanına yönlendirir.
+- **Eklenti önerileri** — Yerleşik kayıt taraması, bootstrap tamamlandığında projenin yığınına uygun üçüncü parti beceri ve eklentileri önerir.
+- **Otomatik CHANGELOG** — `main` dalına yapılan Conventional Commit push işlemleri otomatik sürüm akışını tetikler; oluşan `v*` etiketi ayrı bir GitHub Action başlatarak `CHANGELOG.md` dosyasını yeniden üretir ve `main` dalına geri yazar.
+- **CI güvenlik taraması** — Her push ve PR işleminde Gitleaks gizli bilgi taraması ve `npm audit` bağımlılık kontrolleri çalışır. Dependabot haftalık güncellemeler sunar.
 
-## Core Approach
+## Temel Yaklaşım
 
-This repo is built on four main workspaces:
+Bu depo dört ana çalışma alanı üzerine kuruludur:
 
-| Path | Purpose |
+| Yol | Amaç |
 | --- | --- |
-| `Agentbase/` | Templates, generation logic, Claude commands, and helper tools |
-| `Agentbase/backlog/` | Task lifecycle — tasks managed via Backlog.md CLI |
-| `Codebase/` | The actual project code to work on |
-| `Docbase/agentic/` | Manifest file generated by Bootstrap (`project-manifest.yaml`) |
+| `Agentbase/` | Şablonlar, üretim motoru, komutlar, tanı araçları ve yardımcı betikler |
+| `Agentbase/backlog/` | Görev yaşam döngüsü — Backlog.md CLI ile yönetilen görevler |
+| `Codebase/` | Üzerinde çalışılan gerçek proje kaynak kodu |
+| `Docbase/agentic/` | Bootstrap tarafından üretilen manifest dosyası (`project-manifest.yaml`) |
 
-Three important consequences of this separation:
+Bu ayrımın üç kritik sonucu vardır:
 
-- Git operations run on the project side, inside `Codebase/`.
-- Bootstrap never writes to `Codebase/`; it produces output under `Agentbase/` and `Docbase/agentic/`. The backlog is also created inside `Agentbase/backlog/`.
-- **Two-repo delivery (optional):** The project root can be the developer's own git repo (versioning Agentbase + Docbase); `Codebase/` stays a separate, independent repo delivered to the customer clean (see below).
+- Git işlemleri proje tarafında, yalnızca `Codebase/` içinde çalışır.
+- Bootstrap hiçbir zaman `Codebase/` içine dosya yazmaz; tüm çıktıları `Agentbase/` ve `Docbase/agentic/` altında üretir. Hedef çalışma alanı backlog'u da `Agentbase/backlog/` içinde oluşturulur.
+- **İki-repo teslimat modeli (isteğe bağlı):** Proje kökü geliştiricinin kendi git deposu olabilir (`Agentbase` + `Docbase` sürümlenir); `Codebase/` ise müşteriye tertemiz teslim edilen bağımsız bir git deposu olarak kalır.
 
-Note: This template repo keeps its own development backlog in the root-level `backlog/` directory; the backlog produced by bootstrap for the target workspace lives under `Agentbase/backlog/`.
+Not: Bu şablon deposu kendi geliştirme kararlarını kök dizindeki `backlog/` altında tutar; bootstrap tarafından hedef proje için üretilen görev listesi ise `Agentbase/backlog/` altında yaşar.
 
-### Two-Repo Delivery Model
+### İki-Repo Teslimat Modeli
 
-The same `Agentbase/Codebase/Docbase` separation also enables an optional delivery model (two separate repos — not a submodule):
+`Agentbase/Codebase/Docbase` ayrımı, alt modül (submodule) karmaşası olmadan isteğe bağlı iki ayrı depo modelini mümkün kılar:
 
-- **The top root (project root)** can be the developer's own git repo; it versions `Agentbase/` and `Docbase/` (the workflow environment + docs/memory) and ignores `Codebase/` via `.gitignore`.
-- **`Codebase/`** is its own independent git repo, delivered to the customer **separately**.
+- **Üst kök (proje kökü)** geliştiricinin kendi git deposu olabilir; `Agentbase/` ve `Docbase/` dizinlerini (iş akışı ortamı + dokümanlar/hafıza) sürümler ve `.gitignore` ile `Codebase/` dizinini dışarıda tutar.
+- **`Codebase/`** kendi bağımsız git deposudur ve müşteriye **ayrı olarak** teslim edilir.
 
-Result: the developer clones the top-root repo (Agentbase + Docbase come along) and clones/links `Codebase` **separately** (being gitignored, it does not come with the top-root clone), while the customer clones only the `Codebase` repo — a clean delivery carrying no trace of the workflow tooling.
+Sonuç: geliştirici üst kök depoyu klonlar (`Agentbase` + `Docbase` gelir) ve `Codebase` deposunu **ayrı olarak** klonlar veya sembolik bağ (symlink) ile bağlar; müşteri ise yalnızca `Codebase` deposunu klonlar ve iş akışı araçlarından hiçbir iz taşımayan temiz bir teslimat alır.
 
-Bootstrap generates a ready-made `.gitignore` at the project root (excluding `Codebase` + worktree directories) and offers optional `git init` guidance; agents never touch the top-root repo (all agent git operations stay inside `../Codebase/`).
+Bootstrap proje kökünde hazır bir `.gitignore` üretir (`Codebase` ve worktree dizinlerini dışlar) ve isteğe bağlı `git init` yönergesi sunar; ajanlar üst kök depoya asla dokunmaz (tüm ajan git işlemleri `../Codebase/` içinde kalır).
 
-### Worktree Advantage
+### Worktree Avantajı
 
-The Agentbase/Codebase separation supports parallel development with git worktrees. The target Codebase path is resolved through **a single contract**: `Agentbase/.claude/hooks/shared-hook-utils.js` exposes a `resolveCodebaseRoot()` helper called by every hook. The resolution order is `process.env.AGENTIC_CODEBASE_DIR` >
-`manifest.project.structure` > `../Codebase` fallback.
+`Agentbase/Codebase` ayrımı git worktree ile paralel geliştirmeyi doğrudan destekler. Hedef `Codebase` yolu **tek bir sözleşme** üzerinden çözülür:
+`Agentbase/.claude/hooks/shared-hook-utils.js` içindeki `resolveCodebaseRoot()` yardımcısı tüm hook'lar tarafından çağrılır.
+Çözümleme önceliği `process.env.AGENTIC_CODEBASE_DIR` > `manifest.project.structure` > `../Codebase` şeklindedir.
 
 ```
-Agentbase/                  ← FIXED — all worktrees share the same config
+Agentbase/                  ← SABİT — tüm worktree'ler aynı yapılandırmayı paylaşır
 │
-├── .claude/commands/       ← Rules, hooks, agents in ONE place
+├── .claude/commands/       ← Kurallar, hook'lar ve ajanlar TEK merkezde
 ├── .claude/hooks/
-│   └── shared-hook-utils.js  ← resolveCodebaseRoot(): env > manifest > fallback
+│   └── shared-hook-utils.js  ← resolveCodebaseRoot(): env > manifest > varsayılan
 ├── .claude/rules/
 │
-Codebase/ → project (main)          ← Main worktree
-Codebase/ → Codebase-wt-feat-auth   ← git worktree add (feature/auth branch)
-Codebase/ → Codebase-wt-feat-pay    ← git worktree add (feature/payment branch)
+Codebase/ → project (main)          ← Ana worktree
+Codebase/ → Codebase-wt-feat-auth   ← git worktree add (feature/auth dalı)
+Codebase/ → Codebase-wt-feat-pay    ← git worktree add (feature/payment dalı)
 ```
 
-In a traditional setup, `.claude/` lives in the project root; creating a worktree copies `.claude/` into each one, and config changes don't sync. The Agentbase separation solves this fundamentally:
+Geleneksel kurulumlarda `.claude/` proje kökünde durur; her worktree oluşturulduğunda kopyalanır ve yapılandırma değişiklikleri senkronize olmaz. `Agentbase` ayrımı bu sorunu kökten çözer:
 
-- **Single config, multiple worktrees** — Hooks, rules, agents always the same
-- **Isolated git history** — Agentbase files don't leak into project commits
-- **Parallel sessions** — 4 terminals, 4 worktrees, 4 Claude Code sessions, one Agentbase
+- **Tek yapılandırma, çoklu worktree** — Hook'lar, kurallar ve ajanlar her zaman aynı kalır.
+- **İzole git geçmişi** — `Agentbase` dosyaları proje commit'lerine sızmaz.
+- **Paralel oturumlar** — 4 terminal, 4 worktree, 4 ajan oturumu, tek `Agentbase`.
 
-#### Selecting the Target Worktree
+#### Hedef Worktree Seçimi
 
-Three methods, in priority order:
+Öncelik sırasına göre üç yöntem:
 
-| Method | Command | Scope |
+| Yöntem | Komut | Kapsam |
 | --- | --- | --- |
-| **Runtime override** | `export AGENTIC_CODEBASE_DIR=/abs/path/Codebase-wt-feat-auth && claude` | Single terminal/session — the Claude Code session inheriting the env targets that path |
-| **Worktree symlink** | `rm Codebase && ln -s /new/path Codebase` | Permanent, manifest unchanged — pins a single active Codebase at the repo root |
-| **Manifest update** | Edit `Docbase/agentic/project-manifest.yaml` → `project.structure` + run `/workflow-update` | Permanent, regenerate required — generated hook fallbacks point at the new path |
+| **Çalışma zamanı geçersiz kılma** | `export AGENTIC_CODEBASE_DIR=/abs/path/Codebase-wt-feat-auth && claude` | Tek terminal/oturum — ortam değişkenini miras alan oturum bu yolu hedefler |
+| **Worktree sembolik bağı** | `rm Codebase && ln -s /new/path Codebase` | Kalıcı, manifest değişmez — kök dizindeki aktif `Codebase` hedefini değiştirir |
+| **Manifest güncellemesi** | `Docbase/agentic/project-manifest.yaml` → `project.structure` düzenle + `/workflow-update` çalıştır | Kalıcı, yeniden üretim gerekir — üretilen hook varsayılanlarını günceller |
 
-**In practice:** to work on four worktrees simultaneously, export a different `AGENTIC_CODEBASE_DIR` in each terminal. One Agentbase, every hook targets the correct worktree.
+**Pratikte:** aynı anda dört worktree üzerinde çalışmak için her terminalde farklı bir `AGENTIC_CODEBASE_DIR` tanımlamanız yeterlidir. Tek `Agentbase` üzerinden her hook doğru worktree'yi hedefler.
 
-## What's in the Repo?
+## Depoda Neler Var?
 
-Main components:
+Ana bileşenler:
 
-- `Agentbase/.claude/commands/bootstrap.md` — The main command that starts the setup flow
-- `Agentbase/templates/` — Core templates and module-based skeleton files
-- `Agentbase/generate.js` — Script that produces deterministic content from the manifest
-- `Agentbase/transform.js` — Pipeline that transforms Claude Code outputs to Gemini/Antigravity/Codex/Kimi/OpenCode formats
-- `Agentbase/bin/session-monitor.js` — Session monitoring tool
-- `Agentbase/tests/` — Tests validating generation and hook behaviors
+- `Agentbase/.claude/commands/bootstrap.md` — Kurulum akışını başlatan ana komut
+- `Agentbase/templates/` — Çekirdek şablonlar ve modül tabanlı iskelet dosyalar
+- `Agentbase/generate.js` — Manifest dosyasından deterministik içerik üreten betik
+- `Agentbase/transform.js` — Çıktıları Gemini/Antigravity/Codex/Kimi/OpenCode/Cursor/Copilot formatlarına dönüştüren boru hattı
+- `Agentbase/bin/init.js` — Çok dilli kod tabanı tespiti, mülakat ve manifest üretimi yapan terminal sihirbazı
+- `Agentbase/bin/doctor.js` — Ön koşul, sınır sızıntısı, manifest sapması ve hedef senkronizasyonunu denetleyen sağlık aracı
+- `Agentbase/bin/session-monitor.js` — Canlı oturum izleme panosu
+- `Agentbase/tests/` — Üretim, dönüşüm, tanı ve hook davranışlarını doğrulayan kapsamlı test paketi
 
-Note: Some command files in this repo serve as examples or core content. The actual command set is generated after bootstrap based on the target project's structure.
+Not: Bu depodaki bazı komut dosyaları çekirdek şablon niteliğindedir. Asıl komut seti bootstrap tamamlandığında hedef projenin yapısına göre üretilir.
 
-## Requirements
+## Gereksinimler
 
-- One agent host. Claude Code is one option. Codex, Gemini, Antigravity, Kimi, and OpenCode are others. The generator does not require Claude.
+- Bir ajan istemcisi (Claude Code, Codex, Gemini, Antigravity, Kimi, OpenCode, Cursor veya GitHub Copilot). Üretim motoru Claude zorunluluğu taşımaz.
 - [Backlog.md CLI](https://github.com/MrLesk/Backlog.md) — `npm i -g backlog.md`
-- Node.js 18+ and npm
-- [jq](https://jqlang.github.io/jq/) — JSON processor, required for hook rules on the Claude host (`brew install jq` or `apt install jq`)
-- [graphify](https://pypi.org/project/graphifyy/) — optional. Bootstrap does not install it and does not fail when it is absent.
-- Git 2.38+ — required for `git merge-tree --write-tree` support in pre-push hook
-- Docker CLI — required if Docker or Coolify deploy module is active (`docker build`, `docker compose` commands)
-- [GitHub CLI (gh)](https://cli.github.com/) — optional, used by `release.js` for GitHub Release creation
+- Node.js 18+ ve npm
+- `uv` ve Python 3.12+ — `basic-memory` MCP sunucusu için gereklidir
+- [jq](https://jqlang.github.io/jq/) — JSON işleyici, Claude istemcisindeki hook kuralları için gereklidir (`brew install jq` veya `apt install jq`)
+- [graphify](https://pypi.org/project/graphifyy/) — isteğe bağlı. Bootstrap otomatik kurmaz ve eksikliğinde hata vermez.
+- Git 2.38+ — pre-push hook içindeki `git merge-tree --write-tree` çakışma kontrolü için gereklidir
+- Docker CLI — Docker veya Coolify dağıtım modülü etkinse gereklidir (`docker build`, `docker compose`)
+- [GitHub CLI (gh)](https://cli.github.com/) — isteğe bağlı, `release.js` tarafından GitHub Release oluşturmak için kullanılır
 
-## Quick Start
+## Hızlı Başlangıç
 
-### Integrating into an existing project
+### Mevcut bir projeye entegre etme
 
 ```bash
-git clone https://github.com/varienos/agentic-workflow
+git clone https://github.com/bahattinyunus/agentic-workflow
 cd agentic-workflow
 
-# Remove the Codebase placeholder only if it is empty; stop if it contains files
+# Codebase yer tutucusunu yalnızca boşsa kaldırın; içinde dosya varsa durun
 rm -f Codebase/.gitkeep && rmdir Codebase
-ln -s /path/to/your/project Codebase
+ln -s /proje/yolunuz Codebase
 
 cd Agentbase
 npm install
+npm run init:yes
 node generate.js ../Docbase/agentic/project-manifest.yaml --output-dir .
 node transform.js ../Docbase/agentic/project-manifest.yaml --targets codex --source-dir . --output-dir .
+npm run doctor
 ```
 
-That writes the shared workflow body and a Codex host entry with the same task, review, and commit steps. Swap `codex` for `gemini`, `antigravity`, `kimi`, or `opencode` as needed. Hooks in the Claude adapter do not run automatically on those hosts.
+Bu adımlar ortak iş akışı gövdesini ve aynı görev, inceleme ve commit adımlarına sahip hedef istemci dosyalarını yazar. İhtiyacınıza göre `codex` yerine `gemini`, `antigravity`, `kimi`, `opencode`, `cursor` veya `copilot` verebilirsiniz. Claude uyarlayıcısındaki hook'lar diğer istemcilerde otomatik çalışmaz.
 
-On the Claude host you can instead open `claude` and run `/bootstrap` until `BOOTSTRAP_COMPLETE`. That interview is one host's surface. It does not install graphify.
+Claude istemcisinde alternatif olarak `claude` oturumu açıp `BOOTSTRAP_COMPLETE` çıktısını görene kadar `/bootstrap` çalıştırabilirsiniz. Bu mülakat yüzeyi `graphify` kurulumu yapmaz.
 
-### Starting a new project from scratch (greenfield)
+### Sıfırdan yeni proje başlatma (Greenfield)
 
 ```bash
-git clone https://github.com/varienos/agentic-workflow
+git clone https://github.com/bahattinyunus/agentic-workflow
 cd agentic-workflow
 
-# Leave Codebase empty — Bootstrap will switch to greenfield mode
+# Codebase dizinini boş bırakın — Bootstrap greenfield moduna geçecektir
 rm -f Codebase/.gitkeep
 cd Agentbase
 npm install
 npm run init:dry
 ```
 
-When Bootstrap detects an empty Codebase, it switches to greenfield mode: asks for stack selection, generates workflow files, and shows scaffold setup commands. The directory must not contain real project files; `.gitkeep` and `.DS_Store` are ignored as placeholders, while files like README or package manifests make bootstrap start in existing-project mode.
+Bootstrap boş bir `Codebase` algıladığında greenfield moduna geçer: teknoloji yığını seçimi ister, iş akışı dosyalarını üretir ve başlangıç iskelet komutlarını gösterir. Dizinde gerçek proje dosyaları bulunmamalıdır; `.gitkeep` ve `.DS_Store` yer tutucu olarak yok sayılırken README veya paket manifestleri mevcut proje modunu tetikler.
 
-## Bootstrap Flow
+## Bootstrap Akışı
 
-### Optional pre-step: `npm run init` (terminal seam)
+### İsteğe bağlı ön adım: `npm run init` (terminal dikişi)
 
-On heavy projects, leaving the entire configuration burden to the model can produce incomplete or incorrect config. To reduce this, a CLI moves the deterministic part (codebase detection + interview + manifest + `generate.js`) into the terminal:
+Büyük projelerde tüm yapılandırma yükünü modele bırakmak eksik veya hatalı çıktılara yol açabilir. Bunu önlemek için deterministik kısım (kod tabanı tespiti + mülakat + manifest doğrulama + `generate.js`) terminale taşınmıştır:
 
 ```bash
 cd Agentbase
-npm run init            # interactive wizard (real terminal)
-npm run init:yes        # non-interactive: detection + defaults (CI/agent)
-npm run init:dry        # detection report, writes nothing
-# or: node bin/init.js --answers init-answers.yaml   # replay
+npm run init            # etkileşimli sihirbaz (gerçek terminal)
+npm run init:yes        # etkileşimsiz: otomatik tespit + varsayılanlar (CI/ajan)
+npm run init:dry        # tespit raporu, diske hiçbir şey yazmaz
+# veya: node bin/init.js --answers init-answers.yaml   # yanıt dosyasından tekrar çalıştırma
 ```
 
-`init` validates the manifest with `templates/manifest.schema.js` (fail-loud) and runs `generate.js` to produce deterministic output. graphify is optional: `init` does not install it and does not fail when it is absent. When `/bootstrap` runs afterwards the **SLIM PATH** kicks in: detect/interview/manifest steps are skipped and only the
-narrative blocks are left for the active host. If `init` is not run, `/bootstrap` performs the full flow on its own.
+`init`, manifest dosyasını `templates/manifest.schema.js` ile doğrular ve `generate.js` çalıştırarak deterministik çıktıyı üretir.
+Ardından `/bootstrap` çalıştırıldığında **SLIM PATH** devreye girer: tespit, mülakat ve manifest adımları atlanarak yalnızca anlatı (`CLAUDE_FILL`)
+blokları aktif istemciye bırakılır. `init` çalıştırılmazsa `/bootstrap` tüm adımları kendisi yürütür.
 
-### `/bootstrap` steps
+### `/bootstrap` adımları
 
-The `/bootstrap` command works through these high-level steps (steps 2–4 are skipped if `init` ran):
+`/bootstrap` komutu aşağıdaki üst düzey adımları izler (`init` çalıştıysa 2–4. adımlar atlanır):
 
-0. **Completion gate.** On the Claude host, an evaluator loop can re-check Step 8 until `BOOTSTRAP_COMPLETE`. Other hosts run the same steps without that loop.
-1. **Prerequisite checks.** Backlog CLI, `Codebase/` access, and any previous manifest are checked. graphify is not checked as a requirement and is not installed. Bootstrap continues when it is absent.
-2. **Codebase analysis.** Project type, directory structure, subprojects, package manager, test tools, and module candidates are extracted.
-3. **Phased interview.** Project, technical preferences, developer profile, and domain rules are clarified.
-4. **Manifest generation.** The `Docbase/agentic/project-manifest.yaml` file is created.
-5. **File generation.** Commands, agents, hooks, rules, and supporting docs are produced from the manifest. Root documents (`PROJECT.md`, `STACK.md`, `DEVELOPER.md`, `ARCHITECTURE.md`, `WORKFLOWS.md`, `CLAUDE.md`, `onboarding.md`) are written to **Agentbase root**; writing them under `.claude/` is forbidden — the reason is that all models
-(Claude, Gemini, Antigravity, Codex, Kimi, OpenCode) must be able to read the same root context. The root `CLAUDE.md` pulls in other documents via `@ import <file>.md` lines, establishing the injection chain — Claude reaches all project knowledge by reading a single context file. If target CLI tools were selected, `transform.js` converts
-the root `CLAUDE.md` into `GEMINI.md` / `AGENTS.md` / `.agents/...` / `.kimi/...` / `.opencode/...` formats — the injection chain is preserved automatically for every model. If Codex was selected, do not run a separate bootstrap; the optional `/codex-verify` step only checks the Codex target surface after transform.
-6. **Backlog initialization.** The backlog is created in `Agentbase/backlog/` with starter tasks.
-7. **Completion report.** Onboarding guide (`onboarding.md`), extension suggestions, and the git hook activation command are shown: `cd ../Codebase && git config core.hooksPath "$(realpath ../Agentbase/git-hooks/)"`
-8. **Completion verification gate.** The Gate A-H + B2 set (manifest, root document paths, root `CLAUDE.md` import chain, `.claude/` runtime files, `.claude-ignore`, no remaining `CLAUDE_FILL` markers, backlog initialized, non-empty content, no Codebase leakage) is checked with bash `test`/`find`/`grep`. On PASS the `BOOTSTRAP_COMPLETE`
-marker is printed. On FAIL the active host completes the missing checks. A Claude host may optionally continue with `/goal`; other hosts do not run that loop automatically.
+0. **Tamamlanma kapısı.** Claude istemcisinde doğrulama döngüsü `BOOTSTRAP_COMPLETE` görülene kadar 8. adımı yeniden kontrol edebilir. Diğer istemciler aynı adımları bu otomatik döngü olmadan yürütür.
+1. **Ön koşul kontrolleri.** Backlog CLI, `Codebase/` erişimi ve önceki manifest varlığı denetlenir. `graphify` zorunlu koşul değildir; eksikliğinde kurulum devam eder.
+2. **Kod tabanı analizi.** Proje tipi, dizin yapısı, alt projeler, paket yöneticisi, test araçları ve modül adayları çıkarılır.
+3. **Aşamalı mülakat.** Proje temelleri, teknik tercihler, geliştirici profili ve alan kuralları netleştirilir.
+4. **Manifest üretimi.** `Docbase/agentic/project-manifest.yaml` dosyası oluşturulur.
+5. **Dosya üretimi.** Komutlar, ajanlar, hook'lar, kurallar ve destek dokümanları manifestten üretilir. Kök dokümanlar (`PROJECT.md`, `STACK.md`,
+   `DEVELOPER.md`, `ARCHITECTURE.md`, `WORKFLOWS.md`, `CLAUDE.md`, `onboarding.md`) **Agentbase kök dizinine** yazılır; `.claude/` altına yazılması
+   yasaktır. Böylece tüm modeller aynı kök bağlamı okuyabilir. Kök `CLAUDE.md` diğer dokümanları `@ import <dosya>.md` satırlarıyla içeri aktarır.
+   Hedef istemciler seçildiyse `transform.js` kök bağlamı `GEMINI.md`, `AGENTS.md`, `.agents/...`, `.kimi/...`, `.opencode/...`, `.cursor/...` veya
+   `.github/...` yüzeylerine dönüştürür. Codex seçildiyse ikinci bir Codex bootstrap çalıştırılmaz; isteğe bağlı `/codex-verify` yalnızca dönüşüm sonrası
+   hedef yüzeyi doğrular.
+6. **Backlog ilklendirmesi.** `Agentbase/backlog/` altında başlangıç görevleriyle backlog oluşturulur.
+7. **Tamamlanma raporu.** Başlangıç rehberi (`onboarding.md`), eklenti önerileri ve git hook aktivasyon komutu gösterilir: `cd ../Codebase && git config core.hooksPath "$(realpath ../Agentbase/git-hooks/)"`
+8. **Tamamlanma doğrulama kapısı.** Gate A-H + B2 + I kontrol seti (manifest, kök doküman yolları, kök `CLAUDE.md` içe aktarma zinciri, `.claude/` çalışma zamanı
+   dosyaları, `.claude-ignore`, kalan `CLAUDE_FILL` işaretçisi olmaması, backlog ilklendirmesi, boş olmayan içerik, `Codebase` sızıntısı olmaması ve
+   `basic-memory` kurulumu) kabuk testleriyle denetlenir. Başarılı olduğunda `BOOTSTRAP_COMPLETE` basılır.
 
-Re-runs support `overwrite`, `merge`, and `incremental` scenarios; the Step 8 completion gate runs in every mode.
+Yeniden çalıştırmalar `overwrite`, `merge` ve `incremental` modlarını destekler; 8. adımdaki doğrulama kapısı her modda çalışır.
 
-## Commands
+## Tanı ve Sağlık Kontrolü (`doctor`)
 
-Commands available after bootstrap completes:
+Çalışma alanının kurulum durumunu, sınır güvenliğini ve yapılandırma tutarlılığını istediğiniz an denetleyebilirsiniz:
 
-This section describes the Claude Code slash-command surface. Other CLI targets generated by `transform.js` receive the same workflows as files or skills; the Codex target does not guarantee native slash-command behavior.
+```bash
+cd Agentbase
+npm run doctor          # İnsan okunabilir sağlık raporu
+npm run doctor:json     # CI ve otomasyon için JSON çıktısı
+node bin/doctor.js --strict   # Uyarı (warning) varsa da çıkış kodu 1 döndürür
+```
+
+`doctor` beş ana kategoriyi denetler:
+
+1. **Ön koşullar:** Node.js >= 18, Git >= 2.38, `backlog`, `uv`, `basic-memory` ve isteğe bağlı `jq`, `gh`, `graphify` araçları.
+2. **Çalışma alanı sınırları:** `Agentbase/`, `Codebase/`, `Docbase/` varlığı ve `Codebase/` içine sızmış yasaklı ajan yapılandırmaları (`.claude`, `CLAUDE.md`, `.mcp.json`, `.claude-ignore`).
+3. **Manifest ve canlı sapma (drift):** `project-manifest.yaml` şema geçerliliği, doldurulmamış `CLAUDE_FILL` işaretçileri ve canlı `Codebase` taramasıyla modül/alt proje sapma analizi.
+4. **Git hook sağlığı:** Kabuk hook betiklerinde CRLF satır sonu kontrolü ve `Codebase` üzerindeki `core.hooksPath` durumu.
+5. **Çoklu istemci senkronizasyonu:** Manifestte tanımlı tüm hedef istemcilerin dönüştürülmüş dosya yüzeylerinin varlığı.
+
+## Komutlar
+
+Bootstrap tamamlandıktan sonra kullanılabilen komutlar aşağıdadır. Bu bölüm Claude Code eğik çizgi (`/`) komut yüzeyini açıklar; `transform.js` ile üretilen diğer istemci hedefleri aynı iş akışlarını dosya, beceri (skill) veya istem (prompt) olarak alır.
 
 ### /task-plan
 
-Deeply analyzes a request to create a backlog task. Scans the codebase, identifies affected files, calculates complexity score, suggests a model, and writes the task to the backlog with acceptance criteria. Splits into multiple tasks if the scope is too large. Creates tasks but does NOT write code — implementation is left to task-hunter.
+Bir isteği derinlemesine analiz ederek backlog görevi oluşturur. Kod tabanını tarar, etkilenen dosyaları belirler, karmaşıklık puanını hesaplar, uygun model sınıfını önerir ve kabul kriterleriyle birlikte görevi yazar. Kapsam çok büyükse birden fazla göreve böler. Yalnızca görev oluşturur, kod yazmaz — uygulama `/task-hunter` komutuna bırakılır.
 
 ```
-/task-plan "Add avatar upload to user profile page"
-/task-plan "Implement API rate limiting"
+/task-plan "Kullanıcı profil sayfasına avatar yükleme ekle"
+/task-plan "API hız sınırlaması (rate limiting) uygula"
 ```
 
 ### /task-plan-review
 
-Reviews a backlog plan before any code is written. Three agents check paths, acceptance checks, and scope. An optional fourth agent challenges security, schema, API, or deploy plans. The planner does not score the plan. The scorecard is only in the review report. Delivered code still goes to `/task-review`.
+Tek satır kod yazılmadan önce backlog planını inceler. Üç ajan dosya yollarını, kabul kontrollerini ve kapsamı denetler. İsteğe bağlı dördüncü ajan güvenlik, şema, API veya canlıya çıkış planlarını sorgular. Planı yazan model kendi planına puan vermez; puan kartı yalnızca inceleme raporunda yer alır. Teslim edilen kod yine `/task-review` ile incelenir.
 
 ```
 /task-plan-review 42
@@ -240,12 +273,11 @@ Reviews a backlog plan before any code is written. Three agents check paths, acc
 /task-plan-review --status "To Do"
 ```
 
-`/task-plan` does not finish until this review has run on every new task.
+`/task-plan`, oluşturulan her yeni görev bu incelemeden geçmeden tamamlanmaz.
 
 ### /task-master
 
-Prioritizes all open tasks using 4-dimensional scoring. Calculates Impact, Risk, Dependency, and Complexity (inverse) scores for each task. Produces a phase-based work plan: Phase 1 critical tasks, Phase 2 important tasks, Phase 3 planned tasks, MANUAL phase for tasks requiring human intervention (excluded from scoring, listed separately
-at the end of the report). To trigger the MANUAL phase: a directive such as "Prioritize task X manually" must have been given in a previous session and saved to agent memory.
+Açık tüm görevleri 4 boyutlu puanlama (Etki, Risk, Bağımlılık ve ters Karmaşıklık) ile önceliklendirir. Aşamalı bir çalışma planı üretir: Faz 1 kritik görevler, Faz 2 önemli görevler, Faz 3 planlı görevler ve insan müdahalesi gerektiren görevler için MANUAL fazı.
 
 ```
 /task-master
@@ -253,94 +285,99 @@ at the end of the report). To trigger the MANUAL phase: a directive such as "Pri
 
 ### /task-hunter
 
-Autonomously implements a task from the backlog. Reads the task file, discovers affected files, prepares an implementation plan, writes code, runs tests, commits, and closes the task. Can spawn teammates for parallel work on complex tasks. After completion, suggests the next best task using hot-context scoring — minimizes context switching for vibecode flow.
+Backlog'daki bir görevi otonom olarak uygular. Görev dosyasını okur, etkilenen dosyaları keşfeder, uygulama planı hazırlar, kodu yazar, testleri çalıştırır, commit alır ve görevi kapatır. Karmaşık görevlerde paralel çalışma için alt ajanlar başlatabilir. Tamamlandığında sıcak bağlam (hot-context) puanlamasıyla sıradaki en uygun görevi önerir.
 
 ```
-/task-hunter 42          # Single task
-/task-hunter 42,43,44    # Multiple tasks in sequence (comma-separated)
-/task-hunter auth        # Search task by keyword
+/task-hunter 42          # Tek görev
+/task-hunter 42,43,44    # Sıralı çoklu görev
+/task-hunter auth        # Anahtar kelime ile görev arama
 ```
 
 ### /task-conductor
 
-Orchestrates multiple tasks in phases. The default behavior is to produce a plan; code changes and backlog updates happen only in explicit `run` mode. Parallel writes require isolated worktrees/branches, and `all` mode additionally requires `--confirm-all`. It can resume from a state file and stops after 3 consecutive errors in a phase.
+Birden fazla görevi fazlar halinde orkestre eder. Varsayılan davranış yalnızca plan üretmektir (`plan`); kod değişiklikleri ve backlog güncellemeleri
+yalnızca açık `run` modunda gerçekleşir. Paralel yazma işlemleri izole worktree/dal gerektirir ve `all` modu ek olarak `--confirm-all` bayrağını
+zorunlu tutar. Durum dosyasından kaldığı yerden devam edebilir ve bir fazda üst üste 3 hata oluşursa durur.
 
 ```
-/task-conductor plan top 5                  # Plan the top 5 highest-priority tasks
-/task-conductor plan all                    # Plan all open tasks
-/task-conductor plan 3,5,8                  # Plan specific task IDs
-/task-conductor plan keyword auth           # Plan tasks matching a keyword
-/task-conductor run top 5 --max-parallel 2  # Guarded execution
-/task-conductor run all --confirm-all       # Execute all open tasks with explicit confirmation
-/task-conductor resume                      # Resume from where it left off
-/task-conductor status                      # Read state/lock status
-/task-conductor abort                       # Close the active conductor run
+/task-conductor plan top 5                  # En yüksek öncelikli ilk 5 görevi planla
+/task-conductor plan all                    # Tüm açık görevleri planla
+/task-conductor plan 3,5,8                  # Belirli görev kimliklerini planla
+/task-conductor plan keyword auth           # Anahtar kelimeyle eşleşen görevleri planla
+/task-conductor run top 5 --max-parallel 2  # Korumalı paralel yürütme
+/task-conductor run all --confirm-all       # Açık onayla tüm görevleri yürüt
+/task-conductor resume                      # Kaldığı yerden devam et
+/task-conductor status                      # Durum ve kilit bilgisini oku
+/task-conductor abort                       # Aktif orkestrasyonu sonlandır
 ```
 
 ### /task-review
 
-Reviews recent changes with 3+1 agents. Code Reviewer evaluates overall code quality, Silent Failure Hunter checks for silent errors and flawed error handling, Regression Analyzer assesses the risk of breaking existing functionality. For security, auth, payment, or migration changes, a conditional 4th agent (Devils Advocate) analyzes
-breaking points from an adversarial perspective. Findings are evaluated through a decision tree: issues to fix are reported, pre-existing issues are recorded in the backlog — never dismissed as "out of scope."
+Son değişiklikleri 3+1 ajanla inceler: Code Reviewer genel kod kalitesini değerlendirir, Silent Failure Hunter sessiz hataları ve kusurlu hata yakalamayı
+denetler, Regression Analyzer mevcut işlevselliğin bozulma riskini ölçer. Güvenlik, kimlik doğrulama, ödeme veya migrasyon değişikliklerinde 4. ajan
+(Devils Advocate) saldırgan bakış açısıyla kırılma noktalarını analiz eder. Önceden var olan sorunlar "kapsam dışı" diyerek geçiştirilmez; backlog görevi
+olarak kaydedilir.
 
 ```
-/task-review                    # Last commit
-/task-review abc1234            # Specific commit
-/task-review HEAD~3..HEAD       # Commit range
+/task-review                    # Son commit
+/task-review abc1234            # Belirli commit
+/task-review HEAD~3..HEAD       # Commit aralığı
 ```
 
 ### /auto-review
 
-Diff-based, loop-compatible, and idempotent review. Examines changes since the last commit with hash checking — never reviews the same diff twice. Fixes MINOR findings directly and commits, opens backlog tasks for MAJOR findings. Compatible with an external `/loop` skill or plugin for periodic execution, for example the
-[superpowers](https://github.com/obra/superpowers) extension — it is not bundled with this repo. Does not re-review its own fix commits in subsequent runs.
+Diff tabanlı, döngü uyumlu ve tekrar çalıştırıldığında aynı farkı yeniden incelemeyen (idempotent) denetim komutu. Özet (hash) kontrolü yapar; MINOR bulguları doğrudan düzeltip commit eder, MAJOR bulgular için backlog görevi açar. Haricî `/loop` eklentileriyle periyodik çalıştırmaya uygundur ve kendi düzeltme commit'lerini sonraki turlarda tekrar incelemez.
 
 ```
-/auto-review                    # Last commit
-/auto-review abc1234            # Specific commit
-/auto-review HEAD~3..HEAD       # Commit range
+/auto-review                    # Son commit
+/auto-review abc1234            # Belirli commit
+/auto-review HEAD~3..HEAD       # Commit aralığı
 ```
 
 ### /bug-hunter
 
-Finds the root cause of a bug and fixes it. Takes a bug description, finds related files in the codebase, generates max 3 hypotheses and tests each one. When root cause is found, applies minimal fix, writes regression test, commits, and creates+closes a backlog task. The 3-hypothesis limit prevents diving into endless depth — reports
-findings and stops if not found in 3 attempts.
+Bir hatanın kök nedenini bulur ve düzeltir. Hata tanımını alır, ilgili dosyaları bulur, en fazla 3 hipotez üretip her birini test eder.
+Kök neden bulunduğunda minimal düzeltmeyi uygular, regresyon testi yazar, commit alır ve backlog görevini oluşturup kapatır.
+3 hipotez sınırı sonsuz arayışa girmeyi engeller; 3 denemede bulunamazsa bulguları raporlayıp durur.
 
 ```
-/bug-hunter "Profile page returns 500 error after user login"
-/bug-hunter "Notifications page enters infinite loop"
+/bug-hunter "Kullanıcı girişinden sonra profil sayfası 500 döndürüyor"
+/bug-hunter "Bildirimler sayfası sonsuz döngüye giriyor"
 ```
 
 ### /bug-review
 
-Reviews a bug fix from 3 different perspectives. Code Reviewer evaluates fix quality and whether it targets the correct root cause, Silent Failure Hunter checks if the fix creates new silent errors, Regression Analyzer assesses the risk of breaking other areas. Infinite loop protection — max 1 iteration.
+Bir hata düzeltmesini 3 farklı perspektiften inceler: düzeltmenin gerçekten kök nedeni hedefleyip hedeflemediğini, yeni sessiz hatalar üretip üretmediğini ve diğer alanları bozma riskini denetler. Sonsuz döngü koruması vardır (en fazla 1 iterasyon).
 
 ```
-/bug-review                     # Last commit
-/bug-review abc1234             # Specific commit
-/bug-review HEAD~2..HEAD        # Commit range
+/bug-review                     # Son commit
+/bug-review abc1234            # Belirli commit
+/bug-review HEAD~2..HEAD        # Commit aralığı
 ```
 
 ### /deep-audit
 
-Audits a domain module (auth, profile, payment, messaging, etc.) end-to-end across all layers (API + DB + Mobile + Frontend). Classifies findings in two dimensions: fixes simple ones directly, records complex ones in the backlog.
+Bir alan modülünü (auth, profile, payment, messaging vb.) tüm katmanlarda (API + Veritabanı + Mobil + Frontend) uçtan uca denetler. Bulguları sınıflandırarak basit olanları doğrudan düzeltir, karmaşık olanları backlog'a kaydeder.
 
 ```
-/deep-audit auth        # Audit auth module
-/deep-audit profile     # Audit profile module
-/deep-audit payment     # Audit payment module
+/deep-audit auth        # auth modülünü denetle
+/deep-audit profile     # profile modülünü denetle
+/deep-audit payment     # payment modülünü denetle
 ```
 
 ### /workflow-update
 
-Compares current workflow configuration with the Codebase's current state. Does NOT perform a full re-bootstrap — only updates changed parts (new module detection, removed dependency handling, subproject changes). Shows a drift report and applies incremental updates with user confirmation.
+Mevcut iş akışı yapılandırmasını `Codebase` dizininin güncel durumuyla karşılaştırır. Tam yeniden kurulum yapmaz; yalnızca değişen kısımları (yeni modül tespiti, kaldırılan bağımlılıklar, alt proje değişiklikleri) sapma raporu olarak sunar ve kullanıcı onayıyla artımlı olarak günceller.
 
 ```
-/workflow-update          # Drift report + update with confirmation
+/workflow-update          # Sapma raporu + onaylı güncelleme
 ```
 
 ### /codex-verify
 
-Optional verify/adapt step for the Codex target after `transform.js` runs. In the Claude Code bootstrap session it runs as `/codex-verify`; in the Codex target the same content is generated as the `codex-verify` skill. There is no second Codex bootstrap; this command checks the manifest, `.agents/skills/*/SKILL.md`, and `AGENTS.md`. It
-does not claim hook runtime parity, and it only reports or suggests narrow adaptations for the Codex target surface.
+`transform.js` çalıştıktan sonra Codex hedefi için isteğe bağlı doğrulama ve uyarlama adımı. Claude oturumunda `/codex-verify` komutu olarak,
+Codex hedefinde ise `codex-verify` becerisi olarak üretilir. İkinci bir Codex bootstrap yoktur; bu komut manifest dosyasını, `.agents/skills/*/SKILL.md`
+dosyalarını ve `AGENTS.md` içeriğini kontrol eder ve otomatik hook eşdeğerliği iddiasında bulunmaz.
 
 ```
 /codex-verify
@@ -348,8 +385,9 @@ does not claim hook runtime parity, and it only reports or suggests narrow adapt
 
 ### /memorize
 
-Records learned information from the session to persistent memory. Records only structural information with repetition risk, not routine operations: unexpected traps, user preferences, architectural decisions, surprise discoveries, new tool/dependency notes. Each record includes `Why` (why it matters) and `How to apply` (how to use it) fields.
-Never store secrets, tokens, `.env` values, or PII in persistent memory; redact before writing.
+Oturumda öğrenilen yapısal bilgileri kalıcı hafızaya kaydeder. Rutin işlemleri değil, tekrarlama riski taşıyan bilgileri yazar: beklenmedik tuzaklar,
+kullanıcı tercihleri, mimari kararlar, şaşırtıcı keşifler ve yeni araç notları. Her kayıt `Why` (neden önemli) ve `How to apply` (nasıl uygulanır)
+alanlarını içerir. Kalıcı hafızada asla gizli anahtar, token, `.env` değeri veya kişisel veri saklamayın.
 
 ```
 /memorize
@@ -357,7 +395,7 @@ Never store secrets, tokens, `.env` values, or PII in persistent memory; redact 
 
 ### /session-status
 
-Displays all active, idle, and closed Claude Code sessions in table format. Shows each session's PID, current task, tool usage statistics, error count, and teammate status. Use `node bin/session-monitor.js` for a live dashboard.
+Aktif, boşta ve kapalı tüm Claude Code oturumlarını tablo halinde gösterir. Her oturumun PID değerini, mevcut görevini, araç kullanım istatistiklerini, hata sayısını ve alt ajan durumunu listeler. Canlı pano için `node bin/session-monitor.js` kullanılır.
 
 ```
 /session-status
@@ -365,56 +403,54 @@ Displays all active, idle, and closed Claude Code sessions in table format. Show
 
 ### /deadcode
 
-Detects unused code in the project and suggests cleanup. Scans for uncalled functions, unimported modules, unreachable branches. Each finding is classified by confidence level: HIGH (no references anywhere), MEDIUM (referenced only from tests), LOW (may be used via dynamic import/reflection). Automatic cleanup is suggested for high-confidence findings.
+Projedeki kullanılmayan kodları tespit eder ve temizlik önerir. Çağrılmayan fonksiyonları, içe aktarılmayan modülleri ve ulaşılamayan dalları tarar. Her bulgu güven düzeyine göre sınıflandırılır: HIGH (hiçbir yerde referans yok), MEDIUM (yalnızca testlerden referans var), LOW (dinamik import/yansıma ile kullanılıyor olabilir).
 
 ```
 /deadcode
-/deadcode api/src/services/    # Specific directory
+/deadcode api/src/services/    # Belirli dizin
 ```
 
 ### /api-smoke
 
-Quickly validates API endpoints. Can be run post-deploy or independently at any time. Reads base URL from project manifest (or accepts a custom URL) and runs smoke tests on critical endpoints.
+API uç noktalarını hızlıca doğrular. Canlıya çıkış sonrasında veya bağımsız olarak her an çalıştırılabilir. Temel URL adresini manifestten okur (veya özel URL kabul eder) ve kritik uç noktalarda duman (smoke) testleri koşar.
 
 ```
-/api-smoke                               # Default URL from manifest
-/api-smoke staging                       # Staging environment
-/api-smoke https://custom-url.com        # Custom URL
+/api-smoke                               # Manifestteki varsayılan URL
+/api-smoke staging                       # Staging ortamı
+/api-smoke https://custom-url.com        # Özel URL
 ```
 
-### Agents
+### Ajanlar
 
-Autonomous agents generated by bootstrap — commands invoke these automatically:
+Bootstrap tarafından üretilen ve komutların otomatik olarak çağırdığı uzman ajanlar:
 
-| Agent | Role |
+| Ajan | Rol |
 |-------|------|
-| `code-review` | General code quality and pattern compliance |
-| `regression-analyzer` | Risk of breaking existing functionality |
-| `devils-advocate` | Adversarial perspective for security/auth/payment changes (conditional) |
-| `frontend-expert` | Frontend architecture and performance decisions |
-| `backend-expert` | Backend API design and database decisions |
-| `mobile-expert` | Mobile platform-specific decisions |
-| `service-documentation` | Post-change documentation update suggestions |
+| `code-review` | Genel kod kalitesi ve desen uyumluluğu |
+| `silent-failure-hunter` | Sessiz hatalar, yutulan istisnalar ve hatalı geri dönüşler |
+| `regression-analyzer` | Mevcut işlevselliği bozma riski analizi |
+| `devils-advocate` | Güvenlik/kimlik doğrulama/ödeme değişiklikleri için saldırgan perspektif (koşullu) |
+| `frontend-expert` | Frontend mimarisi ve performans kararları |
+| `backend-expert` | Backend API tasarımı ve veritabanı kararları |
+| `mobile-expert` | Mobil platforma özgü mimari kararlar |
+| `service-documentation` | Değişiklik sonrası dokümantasyon güncelleme önerileri |
 
-### Modular Commands
+### Modüler Komutlar
 
-These commands are generated based on modules Bootstrap detects — not present in every project:
+Bootstrap tarafından tespit edilen modüllere göre üretilen ve her projede bulunmayan ek komutlar (çakışmayı önlemek için `/{variant}-{command}` ön eki kullanılır):
 
-Command names use `/{variant}-{command}` format to prevent collisions — variant name is added as prefix:
-
-| Command | Module | What It Does |
+| Komut | Modül | Ne Yapar? |
 |---------|--------|-------------|
-| `/docker-pre-deploy`, `/coolify-pre-deploy`, `/vercel-pre-deploy` | Deploy | Pre-production push control. Docker/Coolify: compile, test, migration, env sync, Docker build. Vercel: TypeScript, build, env sync, edge-runtime. PASS/FAIL/WARN report. |
-| `/docker-post-deploy`, `/coolify-post-deploy` | Deploy | Post-deploy verification: health check, smoke test, rollback guide. Not supported for Vercel due to serverless architecture. |
-| `/security-idor-scan` | Security | IDOR vulnerability scan on API endpoints — 5-point control matrix. |
-| `/monorepo-review-module <name>` | Monorepo | Audits a module end-to-end — 4 parallel agents, cross-layer analysis. |
+| `/docker-pre-deploy`, `/coolify-pre-deploy`, `/vercel-pre-deploy` | Deploy | Canlıya çıkış öncesi kontrol. Docker/Coolify: derleme, test, migrasyon, ortam senkronizasyonu, imaj inşası. Vercel: TypeScript, derleme, ortam senkronizasyonu, edge-runtime. PASS/FAIL/WARN raporu üretir. |
+| `/docker-post-deploy`, `/coolify-post-deploy` | Deploy | Canlıya çıkış sonrası doğrulama: sağlık kontrolü, duman testi ve geri alma rehberi. Sunucusuz mimari nedeniyle Vercel için üretilmez. |
+| `/security-idor-scan` | Security | API uç noktalarında IDOR güvenlik açığı taraması — 5 noktalı kontrol matrisi. |
+| `/monorepo-review-module <ad>` | Monorepo | Bir modülü uçtan uca denetler — 4 paralel ajan, katmanlar arası analiz. |
 
-## Live Session Monitoring
+## Canlı Oturum İzleme
 
-Track multiple Claude Code sessions running in parallel with a terminal dashboard.
+Paralel çalışan birden fazla Claude Code oturumunu terminal panosundan canlı izleyin.
 
-**Prerequisite:** After bootstrap completes, the `session-tracker` hook is copied to `.claude/hooks/`. This hook writes session state to `.claude/tracking/sessions/` on every tool call. The dashboard reads these files. If the `git config core.hooksPath` command from the Bootstrap completion report hasn't been run, or bootstrap hasn't been
-completed yet, the hook won't be active and the dashboard will appear empty:
+**Ön koşul:** Bootstrap tamamlandığında `session-tracker` hook'u `.claude/hooks/` altına kopyalanır ve her araç çağrısında oturum durumunu `.claude/tracking/sessions/` dizinine yazar. Pano bu dosyaları okur:
 
 ```bash
 cd Agentbase && node bin/session-monitor.js
@@ -436,118 +472,118 @@ cd Agentbase && node bin/session-monitor.js
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Default `Timeline` view works agent-first: see which agent is on which backlog task, in which phase, and why it's waiting.
-- Switch to `Agent Radar` with `Tab`: dense table + event stream.
-- Session state is enriched with local `backlog/` files; task status, priority, dependency, and acceptance progress are shown.
-- Zero dependencies — pure Node.js + ANSI escape codes.
+- Varsayılan `Timeline` görünümü ajan odaklıdır: hangi ajanın hangi görevde, hangi aşamada olduğunu ve neden beklediğini gösterir.
+- `Tab` tuşuyla `Agent Radar` görünümüne geçilir: yoğun tablo + olay akışı.
+- Oturum durumu yerel `backlog/` dosyalarıyla zenginleştirilir; görev durumu, öncelik, bağımlılık ve kabul kriteri ilerlemesi gösterilir.
+- Sıfır haricî bağımlılık — saf Node.js ve ANSI kaçış kodları.
 
-## Supported Module Families
+## Desteklenen Modül Aileleri
 
-The template system is modular and only generates content for detected families:
+Şablon sistemi modülerdir ve yalnızca tespit edilen teknoloji aileleri için içerik üretir:
 
-### First-class Support
+### Birinci Sınıf Destek
 
-For these stacks, Bootstrap generates framework-specific hooks, rules, and protection mechanisms:
+Bu yığınlar için Bootstrap çerçeveye özgü hook'lar, kurallar ve koruma mekanizmaları üretir (`init` sırasında da otomatik etkinleştirilir):
 
 - **ORM:** Prisma, Eloquent, Django ORM, TypeORM
 - **Deploy:** Docker, Coolify, Vercel
 - **Backend:** Express, Fastify, NestJS, Laravel, CodeIgniter 4, Django, FastAPI
-- **Frontend:** Next.js, React SPA, plain HTML/CSS/JS
-- **Mobile:** Expo, React Native, Flutter
-- **Knowledge graph:** Graphify — optional module. It is generated only when selected. Bootstrap does not install the CLI and does not fail when it is absent.
-- **Additional:** Monorepo, security scanning, CI/CD, monitoring, API documentation (OpenAPI, GraphQL)
+- **Frontend:** Next.js, React SPA, saf HTML/CSS/JS
+- **Mobil:** Expo, React Native, Flutter
+- **Bilgi grafiği:** Graphify — isteğe bağlı modül. Yalnızca seçildiğinde üretilir; CLI kurulumu zorunlu değildir.
+- **Ek modüller:** Monorepo (`package.json` workspaces, `pnpm-workspace.yaml`, Cargo workspaces), güvenlik taraması, CI/CD (GitHub Actions, GitLab CI), izleme (Sentry, Datadog), API dokümantasyonu (OpenAPI, GraphQL)
 
-### Generic Bootstrap Support
+### Genel (Generic) Bootstrap Desteği
 
-The following stacks are detected and written to the manifest, but no framework-specific hook/rule/agent templates are generated for them. Bootstrap only produces the core commands (`task-hunter`, `task-review`, etc.) plus general protections such as secret scanning and lockfile protection:
+Aşağıdaki yığınlar otomatik tespit edilip manifeste yazılır; ancak çerçeveye özel hook/kural şablonları yerine çekirdek iş akışı komutları ve genel korumalar (gizli anahtar taraması, kilit dosyası koruması vb.) üretilir:
 
 - **Frontend:** Vue, Svelte
-- **Backend:** Flask
-- **ORM:** Sequelize, Drizzle
+- **Backend / Sistem Dilleri:** Flask, Go (`go.mod`), Rust (`Cargo.toml`), Java/Kotlin (`pom.xml`, `build.gradle`, `build.gradle.kts`)
+- **ORM:** Sequelize, Drizzle, SQLAlchemy, GORM, Diesel, SeaORM, Hibernate
 
-Go, Rust, and Java/Kotlin are also auto-detected during existing-project analysis through files such as `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle`, and `build.gradle.kts`. In greenfield mode, those stacks are chosen explicitly during the interview instead. In both cases they remain in the generic tier: no framework-specific hooks,
-rules, or agents are generated for them. Stacks not listed above may require manual manifest enrichment.
+## Çoklu İstemci Dönüşümü (Multi-CLI Transform)
 
-## Multi-CLI Transform
-
-Claude Code outputs can be transformed to other CLI formats via `transform.js`. Target tools are selected during the bootstrap interview, or existing projects can run directly with the `--targets` flag:
+`transform.js` ile `.claude/` çıktıları diğer istemci ve IDE ajan formatlarına dönüştürülür. Hedef araçlar bootstrap sırasında seçilebilir veya doğrudan `--targets` bayrağıyla çalıştırılabilir:
 
 ```bash
-cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,antigravity,codex,kimi,opencode --source-dir . --output-dir .
+cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,antigravity,codex,kimi,opencode,cursor,copilot --source-dir . --output-dir .
 ```
 
-| Target CLI | Command Format | Agent Format | Context File |
+| Hedef İstemci | Komut / İstem Formatı | Ajan Formatı | Bağlam / Kural Dosyası |
 |-----------|--------------|---------------|----------------|
 | **Gemini CLI** | `.gemini/commands/*.toml` | `.gemini/agents/*.md` | `GEMINI.md` |
 | **Antigravity 2.0** | `.agents/workflows/*.md` | `.agents/skills/*/SKILL.md` | `GEMINI.md` + `.agents/rules/*.md` |
 | **Codex CLI** | `.agents/skills/*/SKILL.md` | — | `AGENTS.md` |
-| **Kimi CLI** | `.kimi/skills/*/SKILL.md` | `.kimi/agents/*.yaml` | `.kimi/agents/default-prompt.md` via `default.yaml` |
+| **Kimi CLI** | `.kimi/skills/*/SKILL.md` | `.kimi/agents/*.yaml` | `default.yaml` üzerinden `.kimi/agents/default-prompt.md` |
 | **OpenCode** | `.opencode/skills/*/SKILL.md` | `.opencode/agents/*.md` | `.opencode/AGENTS.md` |
+| **Cursor** | `.cursor/commands/*.md` | `.cursor/agents/*.md` | `AGENTS.md` + `.cursor/rules/*.mdc` |
+| **GitHub Copilot** | `.github/prompts/*.prompt.md` | `.github/agents/*.agent.md` | `.github/copilot-instructions.md` |
 
-The transform process uses `.claude/` output as the canonical source and adapts it to the target CLI's format: invoke syntax (`/` to `$`, `@`, etc.), file path references, and TOML/YAML/Markdown serialization are handled automatically. `generate.js` is never modified — transform runs as a completely separate pass after generation.
+Dönüşüm süreci `.claude/` çıktısını ana kaynak olarak alır ve hedef aracın formatına uyarlar: çağırma sözdizimi (`/` → `$`, `@`, `/skill:` vb.), dosya yolu referansları ve TOML/YAML/MDC/Markdown serileştirmeleri otomatik yapılır. `generate.js` çıktısı değiştirilmez; dönüşüm üretim sonrasında ayrı bir geçiş olarak çalışır.
 
-The Antigravity target is separate from the Gemini CLI target: Gemini receives `.gemini/commands/*.toml`, while Antigravity 2.0 receives commands as `.agents/workflows/*.md`, agents as `.agents/skills/*/SKILL.md`, and rules as `.agents/rules/*.md`. Older `.agent/*` layouts may still be backward-compatible in Antigravity; the default
-output follows the current `.agents/*` surface.
+Antigravity hedefi Gemini CLI hedefinden ayrıdır: Gemini `.gemini/commands/*.toml` alırken, Antigravity 2.0 komutları `.agents/workflows/*.md`, ajanları `.agents/skills/*/SKILL.md` ve kuralları `.agents/rules/*.md` olarak alır.
 
-For Codex, the output is `Agentbase/.agents/skills/*/SKILL.md` and `Agentbase/AGENTS.md`. There is no second Codex bootstrap: `codex` in `manifest.targets` means "transform the Claude canonical output for Codex." The Codex target is a skill/context surface, not a command runtime; no native slash-command guarantee is made. Transform adapts
-in-text invocation examples to the target syntax, but actual triggering depends on Codex's skill mechanism and session context. After transform, you can optionally run `/codex-verify` to check skill frontmatter, path adaptation, and that no automatic hook parity is claimed. If only Claude Code is selected, transform and Codex verify/adapt
-are skipped.
+Codex için çıktı `Agentbase/.agents/skills/*/SKILL.md` ve `Agentbase/AGENTS.md` dosyalarıdır. İkinci bir Codex bootstrap yoktur:
+`manifest.targets` içindeki `codex` değeri mevcut çıktının Codex için dönüştürülmesi anlamına gelir. Codex hedefi bir komut çalışma zamanı değil,
+beceri/bağlam (skill/context) yüzeyidir; yerel eğik çizgi komutu garantisi verilmez ve otomatik hook eşdeğerliği iddia edilmez.
+Dönüşüm sonrasında isteğe bağlı `/codex-verify` komutuyla beceri üstbilgileri ve yol uyarlamaları doğrulanabilir.
 
-## Production-Proven Patterns
+## Üretimde Kanıtlanmış Desenler
 
-Every rule in this template was born from a production experience:
+Bu şablondaki her kural gerçek bir üretim deneyiminden doğmuştur:
 
-| Pattern | Story |
+| Desen | Hikâyesi |
 |---------|-------|
-| `prisma db push` ban | 7 tables + 3 columns lost in production |
-| 3-hypothesis limit | Preventing endless root cause searching |
-| 4D scoring | Consistent, repeatable prioritization |
-| 3+1 agent parallel review | Catching silent failures a single agent misses, adversarial perspective for security changes |
-| Phase-based orchestration | Plan-first processing with parallel work guarded by isolated worktrees/branches |
-| Failure cascade table | Preventing 10+ retry loops on the same error |
-| Destructive migration detection | DROP TABLE going to production unnoticed |
-| `db-migration-discipline` | Making migration files, dry-run, rollback/down, and destructive scanning mandatory for schema changes |
-| Pre-existing finding rule | Preventing security gaps from being dismissed as "out of scope" |
+| `prisma db push` yasağı | Üretim ortamında 7 tablo ve 3 sütun kaybı |
+| 3 hipotez sınırı | Sonsuz kök neden arayışının önlenmesi |
+| 4 boyutlu puanlama | Tutarlı ve tekrarlanabilir görev önceliklendirme |
+| 3+1 ajan paralel inceleme | Tek ajanın kaçırdığı sessiz hataları yakalama ve güvenlik değişikliklerinde saldırgan bakış açısı |
+| Faz tabanlı orkestrasyon | İzole worktree/dal korumalı, önce plan üreten çoklu görev yürütmesi |
+| Hata kaskad tablosu | Aynı hatada 10+ kez tekrar deneme döngüsüne girilmesinin önlenmesi |
+| Yıkıcı migrasyon tespiti | `DROP TABLE` ifadelerinin fark edilmeden üretime çıkmasının engellenmesi |
+| `db-migration-discipline` | Şema değişikliklerinde migrasyon dosyası, dry-run, geri alma betiği ve yıkıcı SQL taramasının zorunlu kılınması |
+| Önceden var olan bulgu kuralı | Güvenlik açıklarının "kapsam dışı" denilerek göz ardı edilmesinin önlenmesi |
 
-## Development and Validation
+## Geliştirme ve Doğrulama
 
 ```bash
-cd Agentbase && npm test                                                    # Test suite
-cd Agentbase && node bin/session-monitor.js                                 # Session monitoring
+cd Agentbase && npm test                                                    # Tam test paketi
+cd Agentbase && npm run doctor                                              # Çalışma alanı sağlık raporu
+cd Agentbase && node bin/session-monitor.js                                 # Canlı oturum izleme
 
-# After bootstrap — runs once manifest has been generated:
+# Bootstrap sonrasında — manifest üretildikten sonra çalışır:
 cd Agentbase && node generate.js ../Docbase/agentic/project-manifest.yaml --dry-run  # Dry run
-cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,codex --dry-run  # CLI transform
+cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,codex,cursor,copilot --dry-run  # İstemci dönüşümü
 ```
 
-### Release and CHANGELOG
+### Sürümleme ve CHANGELOG
 
 ```bash
-cd Agentbase && node bin/release.js auto            # Auto: determine bump type from commits
-cd Agentbase && node bin/release.js patch           # Manual: patch release (1.2.3 → 1.2.4)
-cd Agentbase && node bin/release.js minor           # Manual: minor release (1.2.3 → 1.3.0)
-cd Agentbase && node bin/release.js major           # Manual: major release (1.2.3 → 2.0.0)
-cd Agentbase && node bin/release.js auto --dry-run  # Dry run (no file changes)
+cd Agentbase && node bin/release.js auto            # Otomatik: commit geçmişinden sürüm artış tipini belirle
+cd Agentbase && node bin/release.js patch           # Manuel: yama sürümü (1.2.3 → 1.2.4)
+cd Agentbase && node bin/release.js minor           # Manuel: küçük sürüm (1.2.3 → 1.3.0)
+cd Agentbase && node bin/release.js major           # Manuel: büyük sürüm (1.2.3 → 2.0.0)
+cd Agentbase && node bin/release.js auto --dry-run  # Dry run (dosya değişikliği yapmaz)
 ```
 
-`release.js` runs sequentially: version bump → generate CHANGELOG → commit → tag → push → create GitHub Release. GitHub Release creation requires `gh` CLI (optional — skipped if not installed).
+`release.js` sırasıyla şu adımları yürütür: sürüm artışı → CHANGELOG üretimi → commit → etiket (tag) → push → GitHub Release oluşturma (`gh` CLI kurulu değilse atlanır).
 
-In GitHub Actions the flow has two stages: a `main` push runs `auto-release.yml` to calculate the bump and create the tag; the resulting `v*` tag then triggers `changelog.yml`, which commits the regenerated `CHANGELOG.md` back to `main`.
+GitHub Actions tarafında akış iki aşamalıdır: `main` dalına yapılan push `auto-release.yml` iş akışını çalıştırarak sürüm artışını hesaplar ve etiketi oluşturur; oluşan `v*` etiketi ise `changelog.yml` iş akışını tetikleyerek güncel `CHANGELOG.md` dosyasını `main` dalına geri yazar (`[Unreleased]` bölümü korunur).
 
 ```bash
-cd Agentbase && node bin/changelog.js --all          # Generate CHANGELOG from all tags
-cd Agentbase && node bin/changelog.js --from v1.0.0  # Generate from specific tag onwards
+cd Agentbase && node bin/changelog.js --all          # Tüm etiketlerden CHANGELOG üret
+cd Agentbase && node bin/changelog.js --from v1.0.0  # Belirli etiketten itibaren üret
 cd Agentbase && node bin/changelog.js --release v2.0.0 --dry-run  # Dry run
 ```
 
-## Contributing
+## Katkıda Bulunma
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+Katkı yönergeleri için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına göz atın.
 
-## Security
+## Güvenlik
 
-For security vulnerability reports, see [SECURITY.md](SECURITY.md). Do **not** open a public issue — report to hello@varien.software.
+Güvenlik açığı bildirimleri için [SECURITY.md](SECURITY.md) dosyasını inceleyin. Lütfen herkese açık bir issue **açmayın** — bildirimlerinizi hello@varien.software adresine iletin.
 
-## License
+## Lisans
 
-This project is licensed under [MIT](LICENSE). Copyright (c) 2026 Varien Software.
+Bu proje [MIT](LICENSE) lisansı ile lisanslanmıştır. Telif Hakkı (c) 2026 Varien Software.

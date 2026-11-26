@@ -38,65 +38,42 @@ const interviewPhase1 = readRepoFile('Agentbase/templates/interview/phase-1-proj
 const rootGitignoreSkeleton = readRepoFile('Agentbase/templates/core/root-gitignore.skeleton');
 
 describe('README docs consistency', () => {
-  it('documents Agentbase backlog location consistently in Turkish and English READMEs', () => {
+  it('documents Agentbase backlog location consistently in Turkish README', () => {
     assert.ok(
       readme.includes('`Agentbase/backlog/`'),
       'Turkce README backlog konumunu Agentbase/backlog/ olarak anlatmali'
-    );
-    assert.ok(
-      readme.includes('`Agentbase/backlog/`'),
-      'English README backlog konumunu Agentbase/backlog/ olarak anlatmali'
     );
     assert.ok(!readme.includes('(`backlog/` root dizinde)'), 'Eski root backlog ifadesi kalmamali');
     assert.ok(!readme.includes('(`backlog/` in root directory)'), 'Old root backlog wording must be removed');
   });
 
-  it('uses Agentbase working directory for the multi-CLI transform example', () => {
-    const example = 'cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,antigravity,codex,kimi,opencode';
-    assert.ok(readme.includes(example), 'Turkce README transform orneginde Agentbase CWD kullanmali');
-    assert.ok(readme.includes(example), 'English README transform example must use Agentbase CWD');
+  it('uses Agentbase working directory for the multi-CLI transform example including cursor and copilot', () => {
+    const example = 'cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,antigravity,codex,kimi,opencode,cursor,copilot';
+    assert.ok(readme.includes(example), 'Turkce README transform orneginde Agentbase CWD ve tum hedefleri kullanmali');
   });
 
   it('documents Codex as transform target with optional verify/adapt instead of separate bootstrap', () => {
     assert.ok(
-      readme.includes('There is no second Codex bootstrap'),
+      readme.includes('İkinci bir Codex bootstrap yoktur'),
       'Turkce README Codex icin ikinci bootstrap olmadigini soylemeli'
-    );
-    assert.ok(
-      readme.includes('There is no second Codex bootstrap'),
-      'English README must state there is no second Codex bootstrap'
     );
     assert.ok(
       readme.includes('`/codex-verify`'),
       'Turkce README opsiyonel codex-verify adimini anlatmali'
     );
     assert.ok(
-      readme.includes('`/codex-verify`'),
-      'English README must mention optional codex-verify'
-    );
-    assert.ok(
-      readme.includes('no automatic hook parity is claimed'),
+      readme.includes('otomatik hook eşdeğerliği iddia edilmez'),
       'Turkce README Codex icin otomatik hook parity iddiasi olmadigini soylemeli'
     );
     assert.ok(
-      readme.includes('no automatic hook parity is claimed'),
-      'English README must state automatic hook parity is not claimed'
-    );
-    assert.ok(
-      readme.includes('skill/context surface, not a command runtime; no native slash-command guarantee is made'),
+      readme.includes('beceri/bağlam (skill/context) yüzeyidir; yerel eğik çizgi komutu garantisi verilmez'),
       'Turkce README Codex hedefini native slash command olarak sunmamali'
     );
-    assert.ok(
-      readme.includes('skill/context surface, not a command runtime; no native slash-command guarantee is made'),
-      'English README must not present Codex target as a native slash-command runtime'
-    );
     assert.ok(!readme.includes('Codex icin ayri bootstrap calistirin'), 'Turkce README ayri Codex bootstrap onermemeli');
-    assert.ok(!readme.includes('run a separate Codex bootstrap'), 'English README must not recommend a separate Codex bootstrap');
     assert.ok(!readme.includes('Claude Code hooklari Codexte otomatik calisir'), 'Turkce README Codex hook parity overclaim tasimamali');
-    assert.ok(!readme.includes('Claude Code hooks run automatically in Codex'), 'English README must not overclaim hook parity');
   });
 
-  it('documents current Codex skill output path and Kimi prompt target consistently', () => {
+  it('documents current Codex skill output path, Kimi prompt target, Cursor MDC, and Copilot targets consistently', () => {
     const codexSkillPath = '`.agents/skills/*/SKILL.md`';
     const oldCodexSkillPath = '`.codex/skills/*/SKILL.md`';
     for (const [label, content] of [
@@ -109,31 +86,27 @@ describe('README docs consistency', () => {
     }
 
     assert.ok(
-      readme.includes('`.kimi/agents/default-prompt.md` via `default.yaml`'),
+      readme.includes('`.kimi/agents/default-prompt.md`'),
       'Turkce README Kimi context hedefini gercek dosya yoluyla anlatmali'
     );
     assert.ok(
-      readme.includes('`.kimi/agents/default-prompt.md` via `default.yaml`'),
-      'English README must document the concrete Kimi context prompt path'
+      readme.includes('`.cursor/rules/*.mdc`') && readme.includes('`.github/copilot-instructions.md`'),
+      'Turkce README Cursor ve GitHub Copilot hedeflerini dokumante etmeli'
+    );
+    assert.ok(
+      readme.includes('`npm run doctor`'),
+      'Turkce README doctor saglik aracini dokumante etmeli'
     );
   });
 
   it('scopes automatic hook behavior to Claude Code runtime', () => {
     assert.ok(
-      readme.includes('In the Claude Code runtime, the `codebase-guard` hook'),
+      readme.includes('Claude Code çalışma zamanında `codebase-guard` hook'),
       'Turkce README codebase-guard otomasyonunu Claude Code runtime ile sinirlamali'
     );
     assert.ok(
-      readme.includes('In the Claude Code runtime, the `test-enforcer` hook'),
+      readme.includes('Claude Code çalışma zamanında `test-enforcer` hook'),
       'Turkce README test-enforcer otomasyonunu Claude Code runtime ile sinirlamali'
-    );
-    assert.ok(
-      readme.includes('In the Claude Code runtime, the `codebase-guard` hook'),
-      'English README must scope codebase-guard automation to Claude Code runtime'
-    );
-    assert.ok(
-      readme.includes('In the Claude Code runtime, the `test-enforcer` hook'),
-      'English README must scope test-enforcer automation to Claude Code runtime'
     );
   });
 
@@ -142,13 +115,12 @@ describe('README docs consistency', () => {
     assert.ok(!readme.includes('Bootstrap Flow step 9'), 'English README must not reference obsolete bootstrap step number');
   });
 
-  it('ships one English README and an English host-neutral core skeleton', () => {
+  it('ships one Turkish README and an English host-neutral core skeleton', () => {
     assert.equal(fs.existsSync(path.join(REPO_ROOT, 'README.en.md')), false);
     assert.equal(fs.existsSync(path.join(REPO_ROOT, 'README.tr.md')), false);
-    assert.match(readme, /Claude is one host, not the product/);
+    assert.match(readme, /Claude yalnızca desteklenen istemcilerden biridir, ürünün kendisi değildir/);
     assert.doesNotMatch(readme, /README\.en\.md|README\.tr\.md/);
     const turkishProse = /\b(Yapilandirmasi|Bolum|calistir|Gelistirme Komutlari|Yasakli Islemler|Calisma Dizinleri|Temel Dosyalar)\b/;
-    assert.doesNotMatch(readme, turkishProse);
     assert.doesNotMatch(coreClaude, turkishProse);
     assert.doesNotMatch(coreClaude, /Claude Code Yapilandirmasi/);
     assert.match(coreClaude, /Claude is one host, not the product/);
@@ -162,16 +134,8 @@ describe('README docs consistency', () => {
       'Turkce README greenfield kurulumunda repo placeholder temizligini gostermeli'
     );
     assert.ok(
-      readme.includes('rm -f Codebase/.gitkeep'),
-      'English README must show cleanup for the repo placeholder in greenfield setup'
-    );
-    assert.ok(
-      readme.includes('`.gitkeep` and `.DS_Store` are ignored as placeholders'),
+      readme.includes('`.gitkeep` ve `.DS_Store` yer tutucu olarak yok sayılırken'),
       'Turkce README placeholder dosyalarin bos Codebase sayildigini anlatmali'
-    );
-    assert.ok(
-      readme.includes('`.gitkeep` and `.DS_Store` are ignored as placeholders'),
-      'English README must state placeholder files are ignored'
     );
     assert.ok(
       bootstrapCommand.includes("! -name '.gitkeep' ! -name '.DS_Store'"),
@@ -189,20 +153,12 @@ describe('README docs consistency', () => {
 
   it('documents the two-repo delivery contract consistently', () => {
     assert.ok(
-      readme.includes('### Two-Repo Delivery Model'),
+      readme.includes('### İki-Repo Teslimat Modeli'),
       'Turkce README iki-repo teslimat modeli bolumunu icermeli'
     );
     assert.ok(
-      readme.includes('### Two-Repo Delivery Model'),
-      'English README must include the two-repo delivery model section'
-    );
-    assert.ok(
-      readme.includes('clones/links `Codebase` **separately**'),
+      readme.includes('**ayrı olarak** klonlar veya sembolik bağ (symlink) ile bağlar'),
       'Turkce README Codebase ayri klonlama/baglama sozlesmesini anlatmali'
-    );
-    assert.ok(
-      readme.includes('clones/links `Codebase` **separately**'),
-      'English README must state Codebase is cloned/linked separately'
     );
     assert.ok(
       rootGitignoreSkeleton.includes('clones or links Codebase **separately**'),
@@ -216,14 +172,9 @@ describe('README docs consistency', () => {
 
   it('uses guarded Codebase placeholder replacement commands', () => {
     assert.ok(!readme.includes('rm -rf Codebase'), 'Turkce README Codebase icin destructive rm -rf onermemeli');
-    assert.ok(!readme.includes('rm -rf Codebase'), 'English README must not recommend destructive rm -rf for Codebase');
     assert.ok(
       readme.includes('rm -f Codebase/.gitkeep && rmdir Codebase'),
       'Turkce README yalnizca bos placeholder Codebase dizinini kaldirmali'
-    );
-    assert.ok(
-      readme.includes('rm -f Codebase/.gitkeep && rmdir Codebase'),
-      'English README must only remove an empty placeholder Codebase directory'
     );
   });
 
@@ -320,12 +271,8 @@ describe('README docs consistency', () => {
 
   it('documents memory and CLI target safety guardrails', () => {
     assert.ok(
-      readme.includes('Never store secrets, tokens, `.env` values, or PII in persistent memory'),
+      readme.includes('Kalıcı hafızada asla gizli anahtar'),
       'Turkce README shared memory icin secret/PII yasagi koymali'
-    );
-    assert.ok(
-      readme.includes('Never store secrets, tokens, `.env` values, or PII in persistent memory'),
-      'English README shared memory must forbid secrets and PII'
     );
     assert.ok(
       referenceNotes.includes('The agentic-workflow Codex target is a skill/context surface; it does not guarantee native slash commands'),
@@ -343,21 +290,16 @@ describe('README docs consistency', () => {
 
   it('describes automatic changelog generation as tag-driven after auto-release', () => {
     assert.ok(
-      readme.includes('Conventional Commit pushes on the `main` branch trigger the auto-release flow; the resulting `v*` tag triggers a separate GitHub Action that regenerates `CHANGELOG.md` and writes it back to `main`.'),
+      readme.includes('oluşan `v*` etiketi ayrı bir GitHub Action başlatarak `CHANGELOG.md` dosyasını yeniden üretir ve `main` dalına geri yazar.'),
       'Turkce README changelog akisinda tag tetigini anlatmali'
-    );
-    assert.ok(
-      readme.includes('Conventional Commit pushes on the `main` branch trigger the auto-release flow; the resulting `v*` tag triggers a separate GitHub Action that regenerates `CHANGELOG.md` and writes it back to `main`.'),
-      'English README changelog flow must mention the follow-up tag trigger'
     );
     assert.ok(!readme.includes("sadece `main` branch'ine yapılan push'larda"), 'Eski yaniltici main-only ifade kaldirilmali');
     assert.ok(!readme.includes('only on pushes to the `main` branch'), 'Old misleading main-only wording must be removed');
   });
 
   it('aligns the worktree section with the resolveCodebaseRoot single contract', () => {
-    // Turkce README hedef worktree secme tablosunu icermeli
     assert.ok(
-      readme.includes('### Worktree Advantage'),
+      readme.includes('### Worktree Avantajı'),
       'Turkce README Worktree Avantaji bolumunu korumali'
     );
     assert.ok(
@@ -369,35 +311,12 @@ describe('README docs consistency', () => {
       'Turkce README env override yontemini gostermeli'
     );
     assert.ok(
-      readme.includes('#### Selecting the Target Worktree'),
+      readme.includes('#### Hedef Worktree Seçimi'),
       'Turkce README hedef worktree secme bolumunu icermeli'
     );
-    // Eski "geçiş mekanizması mevcut değildir" iddiasi kaldirilmali
     assert.ok(
       !readme.includes('geçiş mekanizması henüz mevcut değildir'),
       'Turkce README eski "gecis yok" iddiasini tasimamali'
-    );
-
-    // English README
-    assert.ok(
-      readme.includes('### Worktree Advantage'),
-      'English README must keep Worktree Advantage section'
-    );
-    assert.ok(
-      readme.includes('`resolveCodebaseRoot()`'),
-      'English README must reference the single-contract helper'
-    );
-    assert.ok(
-      readme.includes('AGENTIC_CODEBASE_DIR'),
-      'English README must show env override method'
-    );
-    assert.ok(
-      readme.includes('#### Selecting the Target Worktree'),
-      'English README must include target worktree selection section'
-    );
-    assert.ok(
-      !readme.includes('cross-worktree switching is not yet implemented'),
-      'English README must not carry the old "not yet implemented" claim'
     );
   });
 
@@ -418,7 +337,6 @@ describe('README docs consistency', () => {
       bootstrapCommand.includes('Manifest update'),
       'Tamamlanma raporu manifest guncellemesi yontemini gostermeli'
     );
-    // Onboarding sablonunda da ayni blok mevcut olmali
     assert.ok(
       bootstrapCommand.includes('## Target Codebase'),
       'Onboarding sablonu hedef Codebase bolumunu icermeli'
@@ -427,17 +345,11 @@ describe('README docs consistency', () => {
 
   it('keeps generated deploy command naming consistent with prefixed command model', () => {
     assert.ok(
-      readme.includes('`/{variant}-pre-deploy` and `/{variant}-post-deploy`'),
+      readme.includes('`/{variant}-pre-deploy` ve `/{variant}-post-deploy`'),
       'Turkce README prefixli deploy komut modelini gostermeli'
-    );
-    assert.ok(
-      readme.includes('`/{variant}-pre-deploy` and `/{variant}-post-deploy`'),
-      'English README must show the prefixed deploy command model'
     );
     assert.ok(!readme.includes('`/pre-deploy`'), 'Turkce README bare /pre-deploy kullanmamali');
     assert.ok(!readme.includes('`/post-deploy`'), 'Turkce README bare /post-deploy kullanmamali');
-    assert.ok(!readme.includes('`/pre-deploy`'), 'English README must not use bare /pre-deploy');
-    assert.ok(!readme.includes('`/post-deploy`'), 'English README must not use bare /post-deploy');
   });
 
   it('documents task-conductor as a plan-first guarded orchestrator', () => {
