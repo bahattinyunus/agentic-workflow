@@ -68,6 +68,22 @@ const CLI_CAPABILITIES = {
     context: { file: 'copilot-instructions.md', location: '.github' },
     invoke: { prefix: '/', separator: ' ' },
   },
+  windsurf: {
+    commands: { format: 'workflow-md', dir: '.windsurf/workflows' },
+    skills: null,
+    agents: { format: 'md', dir: '.windsurf/agents' },
+    rules: { strategy: 'workspace-rules', dir: '.windsurf/rules', trigger: 'always_on' },
+    context: { file: 'AGENTS.md', location: 'root' },
+    invoke: { prefix: '/', separator: ' ' },
+  },
+  cline: {
+    commands: { format: 'workflow-md', dir: '.clinerules/workflows' },
+    skills: null,
+    agents: { format: 'md', dir: '.clinerules/agents' },
+    rules: { strategy: 'workspace-rules', dir: '.clinerules', trigger: 'always_on' },
+    context: { file: 'AGENTS.md', location: 'root' },
+    invoke: { prefix: '/', separator: ' ' },
+  },
 };
 
 // ─────────────────────────────────────────────────────
@@ -267,6 +283,18 @@ const PATH_MAPS = {
     '.claude/commands/': '.github/prompts/',
     '.claude/agents/': '.github/agents/',
     'CLAUDE.md': '.github/copilot-instructions.md',
+  },
+  windsurf: {
+    '.claude/commands/': '.windsurf/workflows/',
+    '.claude/agents/': '.windsurf/agents/',
+    '.claude/rules/': '.windsurf/rules/',
+    'CLAUDE.md': 'AGENTS.md',
+  },
+  cline: {
+    '.claude/commands/': '.clinerules/workflows/',
+    '.claude/agents/': '.clinerules/agents/',
+    '.claude/rules/': '.clinerules/',
+    'CLAUDE.md': 'AGENTS.md',
   },
 };
 

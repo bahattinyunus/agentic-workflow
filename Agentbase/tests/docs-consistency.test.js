@@ -47,9 +47,9 @@ describe('README docs consistency', () => {
     assert.ok(!readme.includes('(`backlog/` in root directory)'), 'Old root backlog wording must be removed');
   });
 
-  it('uses Agentbase working directory for the multi-CLI transform example including cursor and copilot', () => {
-    const example = 'cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,antigravity,codex,kimi,opencode,cursor,copilot';
-    assert.ok(readme.includes(example), 'Turkce README transform orneginde Agentbase CWD ve tum hedefleri kullanmali');
+  it('uses Agentbase working directory for the multi-CLI transform example including all 9 target hosts', () => {
+    const example = 'cd Agentbase && node transform.js ../Docbase/agentic/project-manifest.yaml --targets gemini,antigravity,codex,kimi,opencode,cursor,copilot,windsurf,cline';
+    assert.ok(readme.includes(example), 'Turkce README transform orneginde Agentbase CWD ve tum 9 ek hedefi kullanmali');
   });
 
   it('documents Codex as transform target with optional verify/adapt instead of separate bootstrap', () => {
@@ -90,12 +90,15 @@ describe('README docs consistency', () => {
       'Turkce README Kimi context hedefini gercek dosya yoluyla anlatmali'
     );
     assert.ok(
-      readme.includes('`.cursor/rules/*.mdc`') && readme.includes('`.github/copilot-instructions.md`'),
-      'Turkce README Cursor ve GitHub Copilot hedeflerini dokumante etmeli'
+      readme.includes('`.cursor/rules/*.mdc`')
+        && readme.includes('`.github/copilot-instructions.md`')
+        && readme.includes('`.windsurf/workflows/*.md`')
+        && readme.includes('`.clinerules/workflows/*.md`'),
+      'Turkce README Cursor, Copilot, Windsurf ve Cline hedeflerini dokumante etmeli'
     );
     assert.ok(
-      readme.includes('`npm run doctor`'),
-      'Turkce README doctor saglik aracini dokumante etmeli'
+      readme.includes('`npm run doctor`') && readme.includes('`npm run radar`') && readme.includes('node bin/agentic.js'),
+      'Turkce README birlesik agentic CLI, doctor ve radar araclarini dokumante etmeli'
     );
   });
 
@@ -290,7 +293,7 @@ describe('README docs consistency', () => {
 
   it('describes automatic changelog generation as tag-driven after auto-release', () => {
     assert.ok(
-      readme.includes('oluşan `v*` etiketi ayrı bir GitHub Action başlatarak `CHANGELOG.md` dosyasını yeniden üretir ve `main` dalına geri yazar.'),
+      readme.includes('oluşan `v*` etiketi ayrı bir GitHub Action başlatarak `CHANGELOG.md` dosyasını yeniden üretir ve `main` dalına geri yazar'),
       'Turkce README changelog akisinda tag tetigini anlatmali'
     );
     assert.ok(!readme.includes("sadece `main` branch'ine yapılan push'larda"), 'Eski yaniltici main-only ifade kaldirilmali');

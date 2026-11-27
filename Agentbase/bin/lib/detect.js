@@ -294,9 +294,13 @@ function detectNodeEcosystem(root, pkg, detected, modules) {
 
   if (deps['next']) {
     addUnique(modules.frontend, 'nextjs');
+  } else if (deps['nuxt'] || deps['vue']) {
+    addUnique(modules.frontend, 'vue');
+  } else if (deps['@sveltejs/kit'] || deps['svelte']) {
+    addUnique(modules.frontend, 'svelte');
   } else if ((deps['react'] || deps['react-dom']) && !deps['expo'] && !deps['react-native']) {
     addUnique(modules.frontend, 'react');
-  } else if (exists(path.join(root, 'index.html')) && !deps['vue'] && !deps['svelte']) {
+  } else if (exists(path.join(root, 'index.html'))) {
     addUnique(modules.frontend, 'html');
   }
 

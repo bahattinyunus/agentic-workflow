@@ -27,7 +27,7 @@ const ENUMS = {
   securityLevel: ['standard', 'high', 'critical'],
   runtime: ['node', 'python', 'go', 'rust', 'php', 'java', 'dart'],
   confidence: ['high', 'medium', 'low'],
-  target: ['claude', 'gemini', 'antigravity', 'codex', 'kimi', 'opencode', 'cursor', 'copilot'],
+  target: ['claude', 'gemini', 'antigravity', 'codex', 'kimi', 'opencode', 'cursor', 'copilot', 'windsurf', 'cline'],
   branchModel: ['direct-push', 'feature-pr', 'gitflow', 'trunk'],
   commitConvention: ['conventional', 'free', 'custom'],
   autonomy: ['ask-every-step', 'plan-then-auto', 'full-auto'],

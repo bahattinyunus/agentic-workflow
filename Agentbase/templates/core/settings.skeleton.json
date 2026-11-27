@@ -13,7 +13,7 @@
           {
             "__doc__": "Lock file protection — always active",
             "type": "command",
-            "command": "jq -r 'if (.tool_input.file_path // \"\" | test(\"package-lock\\\\.json$|yarn\\\\.lock$|pnpm-lock\\\\.yaml$|bun\\\\.lock$|composer\\\\.lock$|Cargo\\\\.lock$|poetry\\\\.lock$\")) then {\"decision\":\"block\",\"reason\":\"Lock files must not be edited by hand\"} else empty end'",
+            "command": "jq -r 'if (.tool_input.file_path // \"\" | test(\"package-lock\\\\.json$|yarn\\\\.lock$|pnpm-lock\\\\.yaml$|bun\\\\.lockb?$|composer\\\\.lock$|Cargo\\\\.lock$|poetry\\\\.lock$|uv\\\\.lock$\")) then {\"decision\":\"block\",\"reason\":\"Lock files must not be edited by hand\"} else empty end'",
             "timeout": 5
           },
           {
@@ -66,6 +66,12 @@
             "__doc__": "When TypeORM is active: block schema:sync and schema:drop",
             "type": "command",
             "command": "node .claude/hooks/typeorm-sync-guard.js",
+            "timeout": 10
+          },
+          "drizzle_active": {
+            "__doc__": "When Drizzle ORM is active: block drizzle-kit push and drizzle-kit drop",
+            "type": "command",
+            "command": "node .claude/hooks/drizzle-push-guard.js",
             "timeout": 10
           },
           "django-orm_active": {

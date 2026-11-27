@@ -9,13 +9,13 @@
 
 const { QUESTIONS } = require('../../templates/interview/questions');
 
-const FIRST_CLASS_ORMS = new Set(['prisma', 'eloquent', 'django-orm', 'typeorm']);
+const FIRST_CLASS_ORMS = new Set(['prisma', 'eloquent', 'django-orm', 'typeorm', 'drizzle']);
 const FIRST_CLASS_BACKENDS = new Set([
   'nodejs/express', 'nodejs/fastify', 'nodejs/nestjs',
   'php/laravel', 'php/codeigniter4',
   'python/django', 'python/fastapi',
 ]);
-const FIRST_CLASS_FRONTENDS = new Set(['nextjs', 'react', 'html']);
+const FIRST_CLASS_FRONTENDS = new Set(['nextjs', 'react', 'vue', 'svelte', 'html']);
 const FIRST_CLASS_MOBILES = new Set(['expo', 'react-native', 'flutter']);
 const FIRST_CLASS_DEPLOYS = new Set(['docker', 'coolify', 'vercel']);
 const FIRST_CLASS_CICD = new Set(['github-actions', 'gitlab-ci']);

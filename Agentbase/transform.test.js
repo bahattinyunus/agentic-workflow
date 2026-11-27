@@ -948,6 +948,18 @@ describe('PATH_MAPS frozen snapshot — kasitli olmayan drift korunmasi', () => 
       '.claude/agents/': '.github/agents/',
       'CLAUDE.md': '.github/copilot-instructions.md',
     },
+    windsurf: {
+      '.claude/commands/': '.windsurf/workflows/',
+      '.claude/agents/': '.windsurf/agents/',
+      '.claude/rules/': '.windsurf/rules/',
+      'CLAUDE.md': 'AGENTS.md',
+    },
+    cline: {
+      '.claude/commands/': '.clinerules/workflows/',
+      '.claude/agents/': '.clinerules/agents/',
+      '.claude/rules/': '.clinerules/',
+      'CLAUDE.md': 'AGENTS.md',
+    },
   };
 
   it('PATH_MAPS snapshot ile eslesir — drift varsa bu testi guncelle', () => {

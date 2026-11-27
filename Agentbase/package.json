@@ -1,22 +1,33 @@
 {
-  "name": "agentbase",
+  "name": "agentic-workflow",
   "version": "2.6.0",
   "private": true,
-  "description": "Host-neutral agent workflow generator",
+  "description": "Multi-host autonomous software engineering control plane & workflow compiler",
+  "bin": {
+    "agentic": "./bin/agentic.js"
+  },
   "scripts": {
+    "start": "node bin/agentic.js",
+    "agentic": "node bin/agentic.js",
     "init": "node bin/init.js --codebase ../Codebase --agentbase .",
     "init:yes": "node bin/init.js --codebase ../Codebase --agentbase . --yes",
     "init:dry": "node bin/init.js --codebase ../Codebase --agentbase . --dry-run",
     "generate": "node generate.js",
     "transform": "node transform.js",
+    "doctor": "node bin/doctor.js",
+    "doctor:json": "node bin/doctor.js --json",
+    "radar": "node bin/radar.js",
+    "radar:json": "node bin/radar.js --json",
+    "worktree": "node bin/worktree.js",
+    "stats": "node bin/stats.js",
+    "stats:json": "node bin/stats.js --json",
+    "monitor": "node bin/session-monitor.js",
     "test": "node --test generate.test.js transform.test.js tests/*.test.js",
     "changelog": "node bin/changelog.js",
     "changelog:dry": "node bin/changelog.js --dry-run",
     "release": "node bin/release.js",
     "import-ai:dry": "node bin/import-codebase-ai.js --codebase ../Codebase --agentbase . --dry-run",
-    "import-ai": "node bin/import-codebase-ai.js --codebase ../Codebase --agentbase .",
-    "doctor": "node bin/doctor.js",
-    "doctor:json": "node bin/doctor.js --json"
+    "import-ai": "node bin/import-codebase-ai.js --codebase ../Codebase --agentbase ."
   },
   "engines": {
     "node": ">=18.0.0"

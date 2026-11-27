@@ -237,9 +237,10 @@ describe('basic-memory MCP integration (TASK-236)', () => {
     });
 
     it('Turkce README Paylasimli ajan hafiza katmani maddesini icerir', () => {
-      assert.ok(
-        readmeTr.includes('Paylaşımlı ajan hafıza katmanı'),
-        'TR README Paylaşımlı ajan hafıza katmanı bullet icermeli'
+      assert.match(
+        readmeTr,
+        /paylaşımlı ajan hafıza katmanı/i,
+        'TR README paylasimli ajan hafiza katmani ifadesini icermeli'
       );
     });
   });
