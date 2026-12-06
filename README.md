@@ -449,3 +449,7 @@ cd Agentbase && npm run stats         # Oturum telemetrisi ve backlog hız rapor
 - **Katkı Rehberi:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Güvenlik Politikası:** Güvenlik bildirimleri için herkese açık issue açmayın; [SECURITY.md](SECURITY.md) üzerindeki özel bildirim kanalını kullanın.
 - **Lisans:** [MIT](LICENSE) kapsamında açık kaynak olarak sunulmaktadır.
+
+<p align="center">
+  <sub>Design by <strong>Arat Dynamics</strong></sub>
+</p>
