@@ -450,10 +450,12 @@ cd Agentbase && npm run stats         # Oturum telemetrisi ve backlog hız rapor
 - **Güvenlik Politikası:** Güvenlik bildirimleri için herkese açık issue açmayın; [SECURITY.md](SECURITY.md) üzerindeki özel bildirim kanalını kullanın.
 - **Lisans:** [MIT](LICENSE) kapsamında açık kaynak olarak sunulmaktadır.
 
+---
+
 <!-- ARAT-DYNAMICS-BRAND -->
 <p align="center">
   <a href="https://github.com/ARAT-DYNAMICS">
-    <img src="https://img.shields.io/badge/ARAT_DYNAMICS-AI%20%26%20MACHINE%20LEARNING-7C3AED?style=for-the-badge" alt="AI & Machine Learning" />
+    <img src="https://img.shields.io/badge/ARAT_DYNAMICS-SOFTWARE%20%26%20OPEN%20SOURCE-111827?style=for-the-badge" alt="Arat Dynamics" />
   </a>
 </p>
 
